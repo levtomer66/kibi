@@ -19,7 +19,7 @@ every data source answers.
 1. Put this folder in a GitHub repository.
 2. In Vercel: Add New > Project > import the repository.
 3. Add the environment variable `CONTACT` (your email or website), then deploy.
-4. Open `/status` on the deployed site.
+4. Open `/status` on the deployed site. From then on, every push to `main` goes live by itself.
 5. On your phone: open the site, then Share > Add to Home Screen.
 
 ## Where the data comes from

@@ -36,6 +36,8 @@ Run the app by hand against the mock instead of the real services:
 - Say what a time is: real time, estimate or timetable. Never invent data when a source fails.
 - Do not commit `.env.local`.
 
+- A push to `main` goes live at once, also when the checks on GitHub fail. Run them here first, and ask the owner before every push.
+
 ## Interface
 
 - Hebrew, right to left. Use logical CSS properties (`inset-inline`, `padding-inline`).

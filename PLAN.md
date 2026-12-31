@@ -88,8 +88,8 @@ mostly because the bus had not started. Matched positions were 11 to 14 minutes 
 **Done when:** CI is green, the live `/status` is green, and the app opens from the phone's home screen.
 
 **Status:** done on 2026-12-31. The app is live at https://kibi.hatom.im, and the
-owner installed it and tested location, the map and the Pay button. Vercel is not
-connected to GitHub, so each update needs `vercel deploy --prod`.
+owner installed it and tested location, the map and the Pay button. Vercel is
+connected to GitHub: a push to `main` goes live by itself. Ask before every push.
 
 ## Phase 3: Better arrival times
 
@@ -108,6 +108,15 @@ Keep the calculation in a pure function with unit tests: early, late, passed, no
 **Done when:** matched buses show an estimate with its label, the rest show the timetable, and the typical error is measured.
 
 **Then decide with the owner** whether it is good enough or whether to apply for the ministry feed.
+
+**Decided on 2026-12-31:** ask the ministry first. Do not show estimates from
+Open Bus positions, which are 8 to 14 minutes old. What the ministry's documents say:
+
+- One registration by form to ptsupport@mot.gov.il covers SIRI SM 2.8 and the special notices.
+- SIRI SM gives predicted arrival times per stop, as JSON. Snapshots at most every 15 seconds.
+- Only registered addresses may call it. Vercel's free plan has no fixed address, and on
+  Pro it costs $100 a month, so a small server of our own may be needed. Ask the owner first.
+- The form asks for a company name and number. Whether a private person can apply is not known.
 
 ## Phase 4: Everyday comfort
 
@@ -138,9 +147,12 @@ automatic accessibility check does not replace trying a screen reader.
 
 ## Phase 6: Alerts, only if wanted
 
-1. Service disruptions, if Transitous returns alerts for Israel.
+1. Service disruptions. Transitous returns none for Israel (checked 2026-12-31: its ministry source is the timetable only). The ministry's special notices have them, in GTFS Realtime, with the same registration as SIRI SM.
 2. "Get off soon" while the app is open. A web app cannot reliably follow location with the screen locked, so say so in the interface.
 3. "Time to leave" notifications need a scheduler and web push. Check what is free before proposing it.
+   Checked 2026-12-31: Vercel Queues delays a message by up to 7 days, and the free plan includes 1,000,000 operations a month. The message can carry the push address, so no database is needed. An iPhone gets it only when the app is on the home screen.
+
+**Decided on 2026-12-31:** the owner wants all three. Order: 2, 3, then 1 when the ministry answers.
 
 ---
 

@@ -13,7 +13,7 @@ export default defineConfig({
   workers: 1,   // the outage test switches the shared mock off
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   // The map is drawn without a graphics card, which is slow on a busy computer.
   timeout: 120000,
   expect: { timeout: 30000 },
