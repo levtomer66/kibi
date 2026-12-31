@@ -1,0 +1,232 @@
+/* Shared UX kit — motion and feedback used across every page.
+   Components: the .tsx files beside this one. Pure math: ux-motion.ts.
+   Everything here stands down under prefers-reduced-motion (bottom). */
+
+:root {
+  --ux-ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ux-ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --ux-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* Visually hidden, still read by screen readers. */
+.ux-sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Press feedback (site-wide) ----------
+   Every button gives under the finger. Uses the standalone `scale` property,
+   so it never fights a component's own `transform`. Drag handles opt out. */
+button:not(:disabled, [aria-disabled="true"]):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  scale: .97;
+}
+.no-press:active,
+[aria-roledescription="sortable"]:active,
+[aria-roledescription="draggable"]:active {
+  scale: none;
+}
+
+/* ---------- Busy buttons (button → progress) ----------
+   Put aria-busy="true" on a button while its request runs: a light sweep
+   runs across it, so a slow save never looks like a dead tap. */
+button[aria-busy="true"] {
+  cursor: progress;
+  background-image: linear-gradient(100deg, transparent 20%, color-mix(in srgb, currentColor 28%, transparent) 50%, transparent 80%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: ux-busy 1.1s linear infinite;
+}
+@keyframes ux-busy {
+  from { background-position: 120% 0; }
+  to   { background-position: -120% 0; }
+}
+
+/* ---------- Odometer ---------- */
+.ux-odo {
+  position: relative;
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+  line-height: 1.15;
+  /* overflow:hidden digits would put the baseline at their bottom edge */
+  vertical-align: bottom;
+}
+.ux-odo-char { white-space: pre; }
+.ux-odo-digit {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+.ux-odo-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform .6s var(--ux-ease-out);
+}
+.ux-odo-strip > span { height: 1.15em; display: block; text-align: center; }
+
+/* ---------- Tab pill glide ---------- */
+.ux-glide {
+  position: absolute;
+  z-index: 0;
+  inset-inline: auto;
+  left: var(--ux-pill-l, 0);
+  right: var(--ux-pill-r, 100%);
+  top: var(--ux-pill-t, 0);
+  height: var(--ux-pill-h, 100%);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  pointer-events: none;
+  transition: left .32s var(--ux-ease-out), right .32s var(--ux-ease-out), top .2s, height .2s, opacity .2s;
+}
+/* The front edge moves first, the back catches up. */
+.ux-glide[data-dir="right"] { transition: right .24s var(--ux-ease-out), left .38s var(--ux-ease-out) .06s, top .2s, height .2s, opacity .2s; }
+.ux-glide[data-dir="left"]  { transition: left .24s var(--ux-ease-out), right .38s var(--ux-ease-out) .06s, top .2s, height .2s, opacity .2s; }
+.ux-glide:not([data-ready]) { transition: none; }
+.ux-glide ~ * { position: relative; z-index: 1; }
+
+/* ---------- Crossfade icons with blur ---------- */
+.ux-swap { display: inline-grid; place-items: center; }
+.ux-swap > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  transition: opacity .22s var(--ux-ease-out), filter .22s var(--ux-ease-out), scale .22s var(--ux-ease-out);
+}
+.ux-swap .ux-swap-on { opacity: 0; filter: blur(4px); scale: .6; }
+.ux-swap.is-on .ux-swap-on { opacity: 1; filter: none; scale: 1; }
+.ux-swap.is-on .ux-swap-off { opacity: 0; filter: blur(4px); scale: .6; }
+
+/* ---------- Origin-aware pop (menus, popovers, sheets from a button) ----------
+   Set --ux-origin with originFrom(trigger, pop) from motion.ts. */
+.ux-pop {
+  transform-origin: var(--ux-origin, 50% 0);
+  animation: ux-pop-in .2s var(--ux-ease-out);
+}
+@keyframes ux-pop-in {
+  from { opacity: 0; transform: scale(.9); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Skeleton handoff ----------
+   .ux-skel is the placeholder; when the data lands render it with .ux-reveal,
+   whose mask sweeps in the same direction as the shimmer, so there's no hard swap. */
+.ux-skel {
+  border-radius: 10px;
+  background: linear-gradient(100deg, rgba(127, 127, 127, .12) 30%, rgba(127, 127, 127, .26) 50%, rgba(127, 127, 127, .12) 70%);
+  background-size: 300% 100%;
+  animation: ux-shimmer 1.3s linear infinite;
+  color: transparent !important;
+}
+@keyframes ux-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+.ux-reveal { animation: ux-reveal .55s var(--ux-ease-out) backwards; }
+[dir="rtl"] .ux-reveal { animation-name: ux-reveal-rtl; }
+/* The mask lives only inside the keyframes (fill: backwards), so once the
+   reveal ends nothing clips focus rings, shadows or popovers. */
+@keyframes ux-reveal {
+  from { -webkit-mask-image: linear-gradient(100deg, #000 40%, transparent 60%); mask-image: linear-gradient(100deg, #000 40%, transparent 60%); -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-image: linear-gradient(100deg, #000 40%, transparent 60%); mask-image: linear-gradient(100deg, #000 40%, transparent 60%); -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+@keyframes ux-reveal-rtl {
+  from { -webkit-mask-image: linear-gradient(260deg, #000 40%, transparent 60%); mask-image: linear-gradient(260deg, #000 40%, transparent 60%); -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-position: 0 0; mask-position: 0 0; }
+  to { -webkit-mask-image: linear-gradient(260deg, #000 40%, transparent 60%); mask-image: linear-gradient(260deg, #000 40%, transparent 60%); -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+}
+
+/* ---------- Appear (new rows, toasts) ---------- */
+.ux-enter { animation: ux-enter .28s var(--ux-ease-out) both; }
+@keyframes ux-enter {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Bottom sheet spring ----------
+   Overshoots a little, then settles. The ::after skirt fills the gap that
+   opens under the sheet during the overshoot, so the sheet itself must not
+   clip: scroll an inner element. Add .is-closing, unmount on animationend. */
+.ux-sheet { animation: ux-sheet-in .55s linear(0, .55 15%, .93 27%, 1.03 40%, 1.015 52%, .997 68%, 1); }
+.ux-sheet.is-closing { animation: ux-sheet-out .22s cubic-bezier(.4, 0, 1, 1) forwards; }
+:where(.ux-sheet) { position: relative; }
+.ux-sheet::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% - 1px);
+  height: 15%;
+  background: inherit;
+  pointer-events: none;
+}
+@keyframes ux-sheet-in { from { translate: 0 100%; } to { translate: 0 0; } }
+@keyframes ux-sheet-out { from { translate: 0 0; } to { translate: 0 100%; } }
+
+/* ---------- Toast stack ---------- */
+.ux-toasts {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  margin-inline: auto;
+  width: min(360px, calc(100vw - 32px));
+  z-index: 1000;
+}
+.ux-toast {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: calc(100 - var(--ux-toast-d, 0));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+  padding-inline: 16px 8px;
+  border-radius: 12px;
+  background: var(--ux-toast-bg, #18181b);
+  color: var(--ux-toast-fg, #fff);
+  /* The hairline keeps piled toasts apart. */
+  box-shadow: 0 0 0 1px rgba(160, 160, 170, .35), 0 6px 20px rgba(0, 0, 0, .2);
+  transform-origin: 50% 0;
+  translate: 0 calc(var(--ux-toast-d, 0) * -9px);
+  scale: calc(1 - var(--ux-toast-d, 0) * .05);
+  opacity: calc(3 - var(--ux-toast-d, 0)); /* a pile of three; the rest wait behind */
+  transition: translate .32s var(--ux-ease-out), scale .32s var(--ux-ease-out), opacity .2s;
+  animation: ux-toast-in .32s var(--ux-ease-out);
+}
+.ux-toasts.is-open .ux-toast { translate: 0 var(--ux-toast-y, 0px); scale: 1; opacity: 1; }
+/* Bridges the gap to the next toast, so crossing it doesn't close the pile. */
+.ux-toast::before { content: ''; position: absolute; inset-inline: 0; bottom: 100%; height: 9px; }
+.ux-toast[data-leaving] { animation: ux-toast-out .2s ease-in forwards; pointer-events: none; }
+.ux-toast button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ux-toast-action, #fdba74);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+@keyframes ux-toast-in { from { opacity: 0; transform: translateY(100%); } }
+@keyframes ux-toast-out { to { opacity: 0; transform: translateY(40%); } }
+
+/* ---------- Reduced motion ----------
+   One switch for the whole site: animations and transitions finish at once
+   (events still fire, so nothing waiting on animationend hangs). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  button:active, [role="button"]:active { scale: none; }
+}

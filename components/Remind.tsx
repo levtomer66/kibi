@@ -27,19 +27,20 @@ export function ReminderSet({ reminder, busy, change }: Reminding) {
 /** Offers a reminder for one trip. */
 export default function Remind({ trip, to, ...r }: { trip: Trip; to: string } & Reminding) {
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [asked, setAsked] = useState(0);
   const leave = Date.parse(trip.start), left = leave - Date.now(), first = trip.legs.find((l) => l.mode !== "WALK");
   const leads = LEADS.filter((m) => left > m * 60000 + 30000);
   if (r.reminder?.tripId === trip.id) return <ReminderSet {...r} />;
   if (!leads.length || left > MAX_DAYS * 864e5) return null;
   const pick = async (m: number) => {
-    setProblem(null);
+    setProblem(null); setAsked(m);
     const next: Reminder = { tripId: trip.id, at: leave - m * 60000, leave,
       body: `יציאה ב־${clock(trip.start)} לפי הלוח${to && ` אל ${to}`}.${first ? ` ${kindName[kind(first.mode)]}${first.line && ` ${first.line}`} ב־${clock(first.start)} מ${first.from.name}.` : ""}` };
     setProblem(await r.change(next));
   };
   return <div className="remind" role="group" aria-label="תזכורת לפני היציאה">
     <h2>תזכורת לפני היציאה</h2>
-    <div className="when">{leads.map((m) => <button key={m} disabled={r.busy} onClick={() => pick(m)}>{m} דק׳ לפני</button>)}</div>
+    <div className="when">{leads.map((m) => <button key={m} disabled={r.busy} aria-busy={r.busy && asked === m} onClick={() => pick(m)}>{m} דק׳ לפני</button>)}</div>
     {problem && <p className="note" role="alert">{problems[problem]}</p>}
     {r.reminder && <small>תזכורת חדשה תחליף את הקיימת.</small>}
   </div>;

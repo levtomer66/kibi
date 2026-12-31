@@ -17,14 +17,17 @@ export const lineKey = (l: Pick<Departure, "line" | "headsign" | "mode">) => `${
 const none: Saved = { stops: [], lines: [] };
 const KEY = "kibi:v1";
 
+export type Save = (change: Partial<Saved> | ((old: Saved) => Partial<Saved>)) => void;
+
 /** Favourites live only on this phone. */
 export function useSaved() {
   const [saved, setSaved] = useState<Saved>(none);
   useEffect(() => {
     try { const raw = localStorage.getItem(KEY); if (raw) setSaved({ ...none, ...JSON.parse(raw) }); } catch {}
   }, []);
-  const save = (change: Partial<Saved>) => setSaved((old) => {
-    const next = { ...old, ...change };
+  /** Pass a function when the change depends on what is saved by then, such as an undo. */
+  const save = (change: Partial<Saved> | ((old: Saved) => Partial<Saved>)) => setSaved((old) => {
+    const next = { ...old, ...(typeof change === "function" ? change(old) : change) };
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
     return next;
   });

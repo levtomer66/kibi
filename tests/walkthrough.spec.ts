@@ -77,8 +77,8 @@ test("a stop opens, its line shows 2 buses, and the saved stop survives a reload
   await expect(page.locator(".board li", { hasText: "בת ים" })).toContainText("בוטל");
   await noOverflow(page);
 
-  await button(page, "☆ שמירה").click();
-  await expect(button(page, "★ שמורה")).toBeVisible();
+  await button(page, "שמירה").click();
+  await expect(button(page, "שמורה")).toBeVisible();
 
   await page.locator(".board .dep").first().click();
   await expect(button(page, "במפה: רק קו 5 (2)")).toBeVisible();
@@ -142,7 +142,7 @@ test("an outage shows a clear notice everywhere", async ({ page, request }) => {
 test("an outage while planning or at a stop is explained", async ({ page, request }) => {
   await page.goto("/");
   await openStop(page);
-  await button(page, "☆ שמירה").click();
+  await button(page, "שמירה").click();
   await button(page, "חזרה").click();
   await pickDestination(page);
   await request.get(`${MOCK}/down?v=1`);
@@ -156,6 +156,8 @@ test("an outage while planning or at a stop is explained", async ({ page, reques
 
 /** Everything except the map itself, which is a picture. The panel offers the same stops as a list. */
 async function accessible(page: Page) {
+  // Colours are measured after the animations, not halfway through a fade.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
   const { violations } = await new AxeBuilder({ page }).exclude(".map").analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
 }
@@ -164,7 +166,7 @@ test("a favourite line shows its next times at home, and can be removed", async 
   await page.goto("/");
   await openStop(page);
   await button(page, "מועדפים: קו 5").click();
-  await expect(button(page, "★ שמורה")).toBeVisible();   // its stop is saved with it
+  await expect(button(page, "שמורה")).toBeVisible();   // its stop is saved with it
   await button(page, "חזרה").click();
   await expect(page.locator(".favline")).toHaveCount(1);
   await expect(page.locator(".favline")).toContainText("לפי הלוח");
@@ -221,6 +223,63 @@ test("favourites can be reordered and removed, and home can be set and cleared",
   await button(page, "ניקוי הבית").click();
   await button(page, "חזרה").click();
   await expect(page.locator(".chip").first()).toContainText("הוספת כתובת");
+});
+
+test("what was removed can be put back, and a second tap removes nothing more", async ({ page }) => {
+  await page.addInitScript(() => {
+    const stop = (n: number) => ({ id: `s${n}`, name: `תחנה ${n}`, code: `${n}`, lat: 32.07, lon: 34.77 });
+    const ride = (n: number) => ({ id: `r${n}`, start: "2026-12-30T08:00:00Z", from: `מוצא ${n}`, to: "יעד", lines: [{ mode: "BUS", line: "5" }], price: 8 * n });
+    if (localStorage.getItem("kibi:v1")) return;
+    localStorage.setItem("kibi:v1", JSON.stringify({ stops: [stop(1), stop(2), stop(3)], lines: [{ stopId: "s2", line: "5", headsign: "בת ים", mode: "BUS" }] }));
+    localStorage.setItem("kibi:rides:v1", JSON.stringify([ride(1), ride(2)]));
+  });
+  await page.goto("/");
+  await button(page, "עריכה").click();
+  const names = page.locator(".editing .to strong"), undo = page.locator(".ux-toast button");
+  // Two taps in the same moment, faster than the row can fold.
+  await button(page, "הסרה: תחנה 2").evaluate((b: HTMLElement) => { b.click(); b.click(); });
+  await expect(names).toHaveText(["תחנה 1", "תחנה 3"]);
+  await expect(page.locator("h1")).toBeFocused();
+  await expect(undo).toHaveCount(1);
+  await button(page, "הסרה: תחנה 1").click();
+  await expect(names).toHaveText(["תחנה 3"]);
+  await noOverflow(page); await accessible(page);
+  // Undoing the older one brings back its line too, and leaves the newer removal alone.
+  await page.locator(".ux-toast", { hasText: "תחנה 2" }).getByRole("button").evaluate((b: HTMLElement) => b.click());
+  await expect(names).toHaveText(["תחנה 3", "תחנה 2"]);
+  await expect(button(page, "הסרה: קו 5")).toBeVisible();
+  await page.reload();
+  await button(page, "עריכה").click();
+  await expect(names).toHaveText(["תחנה 3", "תחנה 2"]);
+  await button(page, "חזרה").click();
+
+  await button(page, "יומן נסיעות").click();
+  const total = page.locator(".month strong .ux-sr");
+  await expect(total).toHaveText("24");
+  await button(page, "מחיקה: מוצא 1").click();
+  await expect(total).toHaveText("16");
+  await undo.click();
+  await expect(total).toHaveText("24");
+  await page.reload();
+  await button(page, "יומן נסיעות").click();
+  await expect(page.locator(".ridelog")).toHaveCount(2);
+});
+
+test("going back lands at the same place in the list", async ({ page }) => {
+  await page.goto("/");
+  await page.setViewportSize({ width: 390, height: 420 });   // short, so that the lists scroll
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  await expect(page.locator(".trips button")).toHaveCount(2);
+  const sheet = page.locator(".sheet"), top = () => sheet.evaluate((e) => Math.round(e.scrollTop));
+  await sheet.evaluate((e) => e.scrollTo(0, 150));
+  await expect.poll(top).toBe(150);
+  await page.locator(".trips button").first().evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator(".steps")).toBeVisible();
+  expect(await top()).toBe(0);
+  await button(page, "חזרה").click();
+  await expect(page.locator(".trips button")).toHaveCount(2);
+  expect(await top()).toBe(150);
 });
 
 test("trips can be sorted, and earlier and later ones added", async ({ page }) => {
@@ -320,7 +379,7 @@ test("a ride is added to the log, counted, exported and deleted", async ({ page 
   await button(page, "יומן נסיעות").click();
   await expect(page.locator(".ridelog")).toHaveCount(1);
   await expect(page.locator(".ridelog .badge")).toHaveText(["480"]);
-  await expect(page.locator(".month strong")).toHaveText(/^[\d.]+\s₪$/);
+  await expect(page.locator(".month strong .ux-sr")).toHaveText(/^[\d.]+$/);
   await noOverflow(page); await accessible(page);
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   await noOverflow(page);

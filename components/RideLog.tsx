@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Badge from "@/components/Badge";
 import { clock, kind, kindName, shekels } from "@/lib/client";
+import { collapseThen, Odometer, restoreAt, toast } from "@/components/ux";
 import { byMonth, parseRides, toCsv, type Ride } from "@/lib/rides";
 
 const KEY = "kibi:rides:v1";
@@ -33,7 +34,15 @@ export default function RideLog({ rides, change }: { rides: Ride[]; change: (how
   const [asking, setAsking] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (asking) keep.current?.focus(); }, [asking]);
-  const title = () => document.querySelector<HTMLElement>(".sheet h1")?.focus();
+  const title = () => document.querySelector<HTMLElement>(".sheet h1")?.focus({ preventScroll: true });
+  const remove = (r: Ride, button: HTMLElement) => {
+    const at = rides.findIndex((x) => x.id === r.id);
+    title();
+    void collapseThen(button.closest("li"), () => {
+      if (!change((old) => old.filter((x) => x.id !== r.id))) { toast("לא הצלחנו למחוק"); return; }
+      toast("הנסיעה נמחקה", { action: "ביטול", onAction: () => { if (!change((old) => restoreAt(old, r, at, (a, b) => a.id === b.id))) toast("לא הצלחנו לשחזר"); } });
+    });
+  };
 
   async function download() {
     const file = new File([toCsv(rides, (m) => kindName[kind(m)])], "kibi-rides.csv", { type: "text/csv" });
@@ -50,12 +59,12 @@ export default function RideLog({ rides, change }: { rides: Ride[]; change: (how
   return <>
     {rides.length === 0 && <p className="hint">היומן ריק. מתכננים נסיעה, פותחים מסלול ולוחצים על ״הוספה ליומן״.</p>}
     {byMonth(rides).map((m) => <section key={m.key} aria-label={monthName(m.key)}>
-      <div className="titlerow month"><h2>{monthName(m.key)}</h2><strong>{shekels(m.total)}</strong></div>
+      <div className="titlerow month"><h2>{monthName(m.key)}</h2><strong><Odometer value={shekels(m.total).split("\u00a0")[0]} />{"\u00a0₪"}</strong></div>
       <small>{m.rides.length === 1 ? "נסיעה אחת" : `${m.rides.length} נסיעות`}{m.unpriced > 0 && `, ${m.unpriced === m.rides.length ? "בלי מחיר ידוע" : m.unpriced === 1 ? "אחת מהן בלי מחיר ידוע" : `${m.unpriced} מהן בלי מחיר ידוע`}`}</small>
       <ul className="rows">{m.rides.map((r) => <li key={r.id} className="ridelog">
         <div className="to"><strong>{r.from} ← {r.to}</strong><small>{dayName(r.start)}, {clock(r.start)} · {r.price === null ? "אין מחיר" : shekels(r.price)}</small>
           <span className="legs">{r.lines.map((l, i) => <Badge key={i} mode={l.mode} line={l.line} />)}</span></div>
-        <button className="plain off" aria-label={`מחיקה: ${r.from} אל ${r.to}, ${dayName(r.start)} ${clock(r.start)}`} onClick={() => { setSaid(change((old) => old.filter((x) => x.id !== r.id)) ? "הנסיעה נמחקה" : "לא הצלחנו למחוק"); title(); }}>מחיקה</button>
+        <button className="plain off" aria-label={`מחיקה: ${r.from} אל ${r.to}, ${dayName(r.start)} ${clock(r.start)}`} onClick={(e) => remove(r, e.currentTarget)}>מחיקה</button>
       </li>)}</ul>
     </section>)}
     {rides.length > 0 && <>

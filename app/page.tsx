@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Badge from "@/components/Badge";
 import { EditFavourites, FavouriteStops } from "@/components/Favourites";
 import GetOff, { openSound } from "@/components/GetOff";
@@ -8,6 +9,8 @@ import Pay from "@/components/Pay";
 import Remind, { ReminderSet } from "@/components/Remind";
 import RideLog, { useRides } from "@/components/RideLog";
 import SearchField from "@/components/SearchField";
+import Skeleton from "@/components/Skeleton";
+import { GlideIndicator, pulse, reflow, SwapIcon, toast } from "@/components/ux";
 import { isNow } from "@/lib/alight";
 import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, typicalAge, useOnline, useSaved } from "@/lib/client";
 import { estimateFare, PRICES } from "@/lib/fares";
@@ -17,6 +20,7 @@ import { useReminder } from "@/lib/reminder";
 import { byMonth, monthOf, rideOf } from "@/lib/rides";
 import { readShared, shareLink } from "@/lib/share";
 import { mergeTrips, sortTrips, walkMinutes, type Order } from "@/lib/trips";
+import { removeStop } from "@/lib/undo";
 import type { Departure, Place, Stop, Trip, TripPage, Vehicle } from "@/lib/types";
 
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
@@ -50,7 +54,7 @@ export default function Page() {
   const [saved, save] = useSaved();
   const [rides, changeRides] = useRides();
   const reminding = useReminder();
-  const [view, setView] = useState<View>("home");
+  const [view, showView] = useState<View>("home");
   const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
   const [noLocation, setNoLocation] = useState(false);
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number } | null>(null);
@@ -73,15 +77,22 @@ export default function Page() {
   const [order, setOrder] = useState<Order>("time");
   const [pages, setPages] = useState<{ params: Record<string, string>; from: Place; to: Place; earlier?: string; later?: string } | null>(null);
   const [paging, setPaging] = useState<"idle" | "earlier" | "later" | "failed">("idle");
-  const [shared, setShared] = useState("");
+  const [fresh, setFresh] = useState(false);   // the trips have just arrived, and were not only shown again
+  const [nearOpen, setNearOpen] = useState(false);
   const [paying, setPaying] = useState(false);
   const [alight, setAlight] = useState<{ trip: Trip; audio: AudioContext | null } | null>(null);
   const online = useOnline();
   const sheet = useRef<HTMLElement>(null);
-  const shownView = useRef<View>("home");
+  const tripList = useRef<HTMLUListElement>(null);
+  const shown = useRef("home"), scrolled = useRef<Partial<Record<View, number>>>({}), current = useRef<View>("home");
   const [, tick] = useState(0);
   const planRun = useRef(0);
 
+  /** Every change of screen goes through here, to remember the place in the screen that is left. */
+  const setView = useCallback((next: View) => {
+    scrolled.current[current.current] = sheet.current?.scrollTop ?? 0;
+    current.current = next; showView(next);
+  }, []);
   const locate = useCallback((move: boolean) => {
     if (!navigator.geolocation) { setNoLocation(true); return; }
     navigator.geolocation.getCurrentPosition((p) => {
@@ -105,14 +116,17 @@ export default function Page() {
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, []);
+  }, [setView]);
   // After a change of screen, screen readers continue from its title. A field that asked for the focus keeps it.
-  useEffect(() => {
-    if (shownView.current === view) return;
-    shownView.current = view;
-    sheet.current?.scrollTo(0, 0);
+  // Going back lands where the rider was: at home, and in the list of trips.
+  const screen = view === "stop" ? `stop ${stop?.id}` : view;
+  useLayoutEffect(() => {
+    const before = shown.current;
+    if (before === screen) return;
+    shown.current = screen;
+    sheet.current?.scrollTo(0, view === "home" || (view === "plan" && before === "trip") ? scrolled.current[view] ?? 0 : 0);
     if (!sheet.current?.contains(document.activeElement) || document.activeElement?.tagName !== "INPUT") sheet.current?.querySelector("h1")?.focus({ preventScroll: true });
-  }, [view]);
+  }, [screen, view]);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 15000); return () => clearInterval(t); }, []);
 
   const onMove = useCallback((box: Box, zoom: number, center: { lat: number; lon: number }) => setArea({ box, zoom, center }), []);
@@ -168,14 +182,14 @@ export default function Page() {
 
   const openStop = useCallback((s: Stop) => {
     setStop(s); setLine(null); setBus(null); setTrip(null); setView("stop"); setFocus({ lat: s.lat, lon: s.lon, zoom: 16 });
-  }, []);
+  }, [setView]);
   const goHome = () => { setView("home"); setStop(null); setLine(null); setTrip(null); setTrips(null); setPlanning("idle"); planRun.current++; };
   const planTo = (p: Place | null) => { setLine(null); setStop(null); setTo(p); setTrips(null); setPlanning("idle"); setView("plan"); };
   const edit = (change: () => void) => { change(); setTrips(null); setPlanning("idle"); planRun.current++; };
 
   const start = from ?? (me ? { ...me, name: HERE } : null);
   async function search() {
-    if (!start || !to) return;
+    if (!start || !to || planning === "busy") return;
     const run = ++planRun.current;
     setPlanning("busy"); setTrips(null); setPages(null); setPaging("idle");
     const p = (x: { lat: number; lon: number }) => `${x.lat.toFixed(5)},${x.lon.toFixed(5)}`;
@@ -183,7 +197,7 @@ export default function Page() {
     if (when !== "now" && at) { params.time = new Date(at).toISOString(); if (when === "arrive") params.arriveBy = "1"; }
     try {
       const found = await api<TripPage>("plan", params);
-      if (run === planRun.current) { setTrips(found.trips); setPages({ params, from: start, to, earlier: found.earlier, later: found.later }); setPlanning("idle"); }
+      if (run === planRun.current) { setTrips(found.trips); setFresh(true); setPages({ params, from: start, to, earlier: found.earlier, later: found.later }); setPlanning("idle"); }
     } catch { if (run === planRun.current) setPlanning("failed"); }
   }
   async function more(side: "earlier" | "later") {
@@ -205,8 +219,8 @@ export default function Page() {
     const text = `נסיעה אל ${pages.to.name}: יציאה ב־${clock(t.start)}, הגעה ב־${clock(t.end)} (${rides})`;
     try {
       if (navigator.share) { await navigator.share({ text, url }); return; }
-      await navigator.clipboard.writeText(`${text}\n${url}`); setShared("הקישור הועתק");
-    } catch (e) { if ((e as Error).name !== "AbortError") setShared("לא הצלחנו לשתף"); }
+      await navigator.clipboard.writeText(`${text}\n${url}`); toast("הקישור הועתק");
+    } catch (e) { if ((e as Error).name !== "AbortError") toast("לא הצלחנו לשתף"); }
   }
 
   const age = typicalAge(vehicles.map((v) => v.recordedAt));
@@ -223,7 +237,13 @@ export default function Page() {
   const toggleRide = () => {
     if (!ride) return;
     const ok = changeRides((old) => logged ? old.filter((r) => r.id !== ride.id) : [...old.filter((r) => r.id !== ride.id), ride]);
-    setShared(!ok ? "לא הצלחנו לשמור בטלפון" : logged ? "הנסיעה הוסרה מהיומן" : "הנסיעה נוספה ליומן");
+    toast(!ok ? "לא הצלחנו לשמור בטלפון" : logged ? "הנסיעה הוסרה מהיומן" : "הנסיעה נוספה ליומן");
+  };
+  const keepAs = (key: "home" | "work", button: HTMLElement) => {
+    const old = saved[key];
+    if (!to) return;
+    save({ [key]: to }); pulse(button);
+    if (old && old.name !== to.name) toast(key === "home" ? "כתובת הבית הוחלפה" : "כתובת העבודה הוחלפה", { action: "ביטול", onAction: () => save({ [key]: old }) });
   };
   const searchNear = me ?? area?.center ?? { lat: 32.07, lon: 34.78 };
   const pinned = (key: "home" | "work", label: string) => (
@@ -252,7 +272,7 @@ export default function Page() {
       <section ref={sheet} className={`sheet ${view}`} aria-label="תחנות ונסיעות">
         {alight && <GetOff key={alight.trip.id} trip={alight.trip} audio={alight.audio} stop={() => setAlight(null)} />}
         {bus && (
-          <div className="buscard">
+          <div className="buscard ux-enter">
             <Badge mode={bus.mode} line={bus.line} />
             <div><strong>{bus.destination ? `לכיוון ${bus.destination}` : kindName[kind(bus.mode)]}</strong>
               <small>{[bus.agency, `המיקום עודכן ${ago(bus.recordedAt)}`].filter(Boolean).join(" · ")}</small></div>
@@ -268,7 +288,7 @@ export default function Page() {
           <div className="titlerow"><h2>התחנות שלי</h2><button className="plain" onClick={() => setView("edit")}>עריכה</button></div>
           {saved.stops.length > 0 && <FavouriteStops saved={saved} onOpen={openStop} />}
           {saved.stops.length === 0 && <p className="hint">נגיעה בתחנה במפה מציגה את האוטובוסים הקרובים. אפשר לשמור תחנות שחוזרים אליהן.</p>}
-          {stops.length > 0 && <details className="nearby"><summary>תחנות קרובות ברשימה</summary>
+          {stops.length > 0 && <details className="nearby" open={nearOpen} onToggle={(e) => setNearOpen(e.currentTarget.open)}><summary>תחנות קרובות ברשימה</summary>
             <ul className="rows">{[...stops].sort((a, b) => metres(searchNear, a) - metres(searchNear, b)).slice(0, 8).map((s) => <li key={s.id}><button onClick={() => openStop(s)}>
               <strong>{s.name}</strong><small>{[s.code && `תחנה ${s.code}`, me && `${Math.round(metres(me, s) / 10) * 10} מ׳ ממך`].filter(Boolean).join(" · ")}</small></button></li>)}</ul></details>}
           <button className="plain logline" onClick={() => setView("log")}>יומן נסיעות{thisMonth && <small>החודש: {shekels(thisMonth.total)}</small>}</button>
@@ -291,13 +311,14 @@ export default function Page() {
         {view === "stop" && stop && <>
           <header><button className="plain" onClick={goHome}>חזרה</button>
             <div><h1 tabIndex={-1}>{stop.name}</h1>{stop.code && <small>תחנה {stop.code}</small>}</div>
-            <button className="plain" aria-pressed={isSaved} onClick={() => save(isSaved ? { stops: saved.stops.filter((s) => s.id !== stop.id), lines: saved.lines.filter((l) => l.stopId !== stop.id) } : { stops: [...saved.stops, stop] })}>{isSaved ? "★ שמורה" : "☆ שמירה"}</button>
+            <button className="plain" aria-pressed={isSaved} onClick={(e) => { pulse(e.currentTarget); if (isSaved) removeStop(saved, save, stop); else save({ stops: [...saved.stops, stop] }); }}><SwapIcon on={isSaved} off="☆" onIcon="★" /> {isSaved ? "שמורה" : "שמירה"}</button>
           </header>
-          {line && <button className="filter" onClick={() => setLine(null)}>במפה: רק {line.name ? `קו ${line.name}` : "הרכבת שבחרתם"} ({vehicles.length}) ✕</button>}
+          {line && <button className="filter ux-enter" onClick={() => setLine(null)}>במפה: רק {line.name ? `קו ${line.name}` : "הרכבת שבחרתם"} ({vehicles.length}) ✕</button>}
           {boardFailed && <p className="note">{board ? "לא הצלחנו לעדכן. מוצגים הזמנים האחרונים שהתקבלו." : online ? "זמני התחנה לא זמינים כרגע. מנסים שוב כל חצי דקה." : "אין חיבור לרשת, ולכן אין זמנים. הם יופיעו כשהחיבור יחזור."}</p>}
-          {!board && !boardFailed && <p className="note">טוענים זמנים…</p>}
+          <p className="sr" role="status">{!board && !boardFailed ? "טוענים זמנים" : ""}</p>
+          {!board && !boardFailed && <Skeleton rows={4} />}
           {board?.length === 0 && <p className="note">אין יציאות קרובות מהתחנה הזאת.</p>}
-          <ul className="rows board">{board?.filter((d) => minutesUntil(d.time) >= -1).map((d) => {
+          {board && <ul className="rows board ux-reveal">{board.filter((d) => minutesUntil(d.time) >= -1).map((d) => {
             const m = minutesUntil(d.time);
             return <li key={d.id}><button disabled={!d.lineRef} aria-pressed={!!line && line.ref === d.lineRef} className={line?.ref === d.lineRef && line ? "dep on" : "dep"} onClick={() => d.lineRef && setLine({ ref: d.lineRef, name: d.line })}>
               <Badge mode={d.mode} line={d.line} />
@@ -305,8 +326,8 @@ export default function Page() {
               <span className="time">{d.cancelled ? <strong className="off">בוטל</strong> : <><strong>{m <= 0 ? "עכשיו" : m < 60 ? `${m} דק׳` : clock(d.time)}</strong>
                 <small className={d.realTime ? "live" : ""}>{d.realTime ? "זמן אמת" : `לפי הלוח ${clock(d.time)}`}</small></>}</span>
             </button>
-            <button className="star" aria-pressed={lineSaved(d)} aria-label={`מועדפים: ${d.line && `קו ${d.line} `}לכיוון ${d.headsign}`} onClick={() => toggleLine(d)}>{lineSaved(d) ? "★" : "☆"}</button></li>;
-          })}</ul>
+            <button className="star" aria-pressed={lineSaved(d)} aria-label={`מועדפים: ${d.line && `קו ${d.line} `}לכיוון ${d.headsign}`} onClick={(e) => { pulse(e.currentTarget); toggleLine(d); }}><SwapIcon on={lineSaved(d)} off="☆" onIcon="★" /></button></li>;
+          })}</ul>}
           {!!board?.length && <p className="hint">נגיעה בקו מציגה איפה היו האוטובוסים שלו לפני כמה דקות. ☆ מוסיף את הקו למסך הבית.</p>}
         </>}
 
@@ -315,36 +336,39 @@ export default function Page() {
           <SearchField label="מאיפה" value={from} placeholder={me ? HERE : "כתובת, מקום או תחנה"} near={searchNear} onPick={(p) => edit(() => setFrom(p))} />
           <SearchField label="לאן" value={to} placeholder="כתובת, מקום או תחנה" near={searchNear} autoFocus={!to} onPick={(p) => edit(() => setTo(p))} />
           {to && <div className="pins">
-            <button className="plain" onClick={() => save({ home: to })}>{saved.home?.name === to.name ? "✓ נשמר כבית" : "שמירה כבית"}</button>
-            <button className="plain" onClick={() => save({ work: to })}>{saved.work?.name === to.name ? "✓ נשמר כעבודה" : "שמירה כעבודה"}</button>
+            <button className="plain" onClick={(e) => keepAs("home", e.currentTarget)}>{saved.home?.name === to.name ? "✓ נשמר כבית" : "שמירה כבית"}</button>
+            <button className="plain" onClick={(e) => keepAs("work", e.currentTarget)}>{saved.work?.name === to.name ? "✓ נשמר כעבודה" : "שמירה כעבודה"}</button>
           </div>}
           <div className="when" role="group" aria-label="זמן הנסיעה">
+            <GlideIndicator activeKey={when} activeSelector="[aria-pressed=true]" />
             {([["now", "עכשיו"], ["depart", "יציאה ב…"], ["arrive", "הגעה עד…"]] as const).map(([k, t]) =>
               <button key={k} aria-pressed={when === k} onClick={() => edit(() => { setWhen(k); if (k !== "now" && !at) setAt(localInput(new Date(Date.now() + 36e5))); })}>{t}</button>)}
           </div>
           {when !== "now" && <input className="at" type="datetime-local" aria-label="תאריך ושעה" value={at} onChange={(e) => edit(() => setAt(e.target.value))} />}
           {!start && noLocation && <p className="note">אין גישה למיקום, אז צריך לבחור נקודת מוצא.</p>}
-          {!trips && <button className="primary" disabled={!start || !to || planning === "busy"} onClick={search}>{planning === "busy" ? "מחפשים מסלולים…" : "הצגת מסלולים"}</button>}
+          {!trips && <button className="primary" disabled={!start || !to} aria-busy={planning === "busy"} onClick={search}>{planning === "busy" ? "מחפשים מסלולים…" : "הצגת מסלולים"}</button>}
+          {!start && !noLocation && to && <p className="note">ממתינים למיקום שלכם. אפשר גם לבחור נקודת מוצא.</p>}
+          {planning === "busy" && <Skeleton rows={2} tall />}
           {planning === "failed" && <p className="note" role="alert">{online ? "תכנון הנסיעה לא זמין כרגע. כדאי לנסות שוב בעוד רגע." : "אין חיבור לרשת, ולכן אי אפשר לתכנן נסיעה."}</p>}
           <p className="sr" role="status">{planning === "busy" ? "מחפשים מסלולים" : trips ? `${trips.length} מסלולים` : ""}</p>
           {trips?.length === 0 && <p className="note">לא מצאנו מסלול. אפשר לנסות שעה אחרת או נקודה קרובה.</p>}
           {!!trips && trips.length > 1 && <div className="when four" role="group" aria-label="סידור המסלולים לפי">
-            {orders.map(([k, t]) => <button key={k} aria-pressed={order === k} onClick={() => setOrder(k)}>{t}</button>)}</div>}
-          {trips && pages?.earlier && <button className="plain page" disabled={paging === "earlier" || paging === "later"} onClick={() => more("earlier")}>{paging === "earlier" ? "מחפשים…" : "מוקדם יותר"}</button>}
-          <ul className="rows trips">{trips && sortTrips(trips, order).map((t) => { const fare = estimateFare(t.legs); return <li key={t.id}><button onClick={() => { setTrip(t); setLine(null); setShared(""); setView("trip"); }}>
+            <GlideIndicator activeKey={order} activeSelector="[aria-pressed=true]" />
+            {orders.map(([k, t]) => <button key={k} aria-pressed={order === k} onClick={() => reflow(tripList.current, () => flushSync(() => setOrder(k)))}>{t}</button>)}</div>}
+          {trips && pages?.earlier && <button className="plain page" aria-disabled={paging === "later"} aria-busy={paging === "earlier"} onClick={() => more("earlier")}>{paging === "earlier" ? "מחפשים…" : "מוקדם יותר"}</button>}
+          {trips && <ul className={fresh ? "rows trips ux-reveal" : "rows trips"} ref={tripList}>{sortTrips(trips, order).map((t) => { const fare = estimateFare(t.legs); return <li key={t.id}><button onClick={() => { setTrip(t); setLine(null); setFresh(false); setView("trip"); }}>
             <span className="line1"><strong>{duration(t.minutes)}</strong><span>{clock(t.start)} – {clock(t.end)}</span></span>
             <span className="legs">{t.legs.map((l, i) => l.mode === "WALK" ? <span key={i} className="walkbit">{l.minutes} דק׳ הליכה</span> : <Badge key={i} mode={l.mode} line={l.line} />)}</span>
             <small>{changes(t)}{walkMinutes(t) > 0 && t.transfers > 0 && ` · ${walkMinutes(t)} דק׳ הליכה בסך הכול`}</small>
             {fare && <small>מחיר משוער: {shekels(fare.total)}, תעריף רגיל{fare.mayHaveChanged && <span className="warn"> · ייתכן שהשתנה</span>}{fare.cheaperDay !== undefined && ` · חופשי יומי: ${shekels(fare.cheaperDay)}`}</small>}
-          </button></li>; })}</ul>
+          </button></li>; })}</ul>}
           {paging === "failed" && <p className="note" role="alert">לא הצלחנו לטעון עוד מסלולים. כדאי לנסות שוב.</p>}
-          {trips && pages?.later && <button className="plain page" disabled={paging === "earlier" || paging === "later"} onClick={() => more("later")}>{paging === "later" ? "מחפשים…" : "מאוחר יותר"}</button>}
+          {trips && pages?.later && <button className="plain page" aria-disabled={paging === "earlier"} aria-busy={paging === "later"} onClick={() => more("later")}>{paging === "later" ? "מחפשים…" : "מאוחר יותר"}</button>}
         </>}
 
         {view === "trip" && trip && <>
           <header><button className="plain" onClick={() => { setTrip(null); setLine(null); setView("plan"); }}>חזרה</button>
             <div><h1 tabIndex={-1}>{duration(trip.minutes)}</h1><small>{clock(trip.start)} – {clock(trip.end)}</small></div><button className="plain" onClick={() => share(trip)}>שיתוף</button></header>
-          <p className="shared" role="status">{shared}</p>
           <FareNote trip={trip} />
           <ol className="steps">{trip.legs.map((l, i) => {
             const last = i === trip.legs.length - 1;

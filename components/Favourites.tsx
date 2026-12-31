@@ -1,8 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Badge from "@/components/Badge";
 import SearchField from "@/components/SearchField";
-import { api, clock, lineKey, minutesUntil, type FavLine, type Saved } from "@/lib/client";
+import { api, clock, lineKey, minutesUntil, type FavLine, type Save, type Saved } from "@/lib/client";
+import { collapseThen, reflow } from "@/components/ux";
+import { removeLine, removeStop } from "@/lib/undo";
 import type { Departure, Place, Stop } from "@/lib/types";
 
 const when = (d: Departure) => {
@@ -47,18 +50,21 @@ export function FavouriteStops({ saved, onOpen }: { saved: Saved; onOpen: (s: St
   );
 }
 
-export function EditFavourites({ saved, save, near }: { saved: Saved; save: (s: Partial<Saved>) => void; near: { lat: number; lon: number } }) {
+export function EditFavourites({ saved, save, near }: { saved: Saved; save: Save; near: { lat: number; lon: number } }) {
   const [said, setSaid] = useState("");
+  const list = useRef<HTMLUListElement>(null);
+  /** Folds the row away first. The button goes with it, so the focus moves to the title. */
+  const fold = (button: HTMLElement, row: string, done: () => void) => {
+    document.querySelector<HTMLElement>(".sheet h1")?.focus({ preventScroll: true });
+    void collapseThen(button.closest(row), done);
+  };
   const move = (i: number, by: -1 | 1) => {
     const stops = [...saved.stops], [s] = stops.splice(i, 1), to = i + by;
     stops.splice(to, 0, s);
-    save({ stops }); setSaid(`${s.name}, מקום ${to + 1} מתוך ${stops.length}`);
+    reflow(list.current, () => flushSync(() => save({ stops }))); setSaid(`${s.name}, מקום ${to + 1} מתוך ${stops.length}`);
     // Moving a row takes the focus off its button. At the end of the list that button is off, so use the other one.
     const edge = by < 0 ? to === 0 : to === stops.length - 1, name = (by < 0) !== edge ? "up" : "down";
     requestAnimationFrame(() => document.getElementById(`${name}-${s.id}`)?.focus());
-  };
-  const removeStop = (s: Stop) => {
-    save({ stops: saved.stops.filter((x) => x.id !== s.id), lines: saved.lines.filter((l) => l.stopId !== s.id) }); setSaid(`${s.name} הוסרה`);
   };
   const place = (key: "home" | "work") => (p: Place | null) => save({ [key]: p ?? undefined });
   return <>
@@ -66,13 +72,13 @@ export function EditFavourites({ saved, save, near }: { saved: Saved; save: (s: 
     <SearchField label="העבודה" value={saved.work ?? null} placeholder="כתובת, מקום או תחנה" near={near} onPick={place("work")} />
     <h2>התחנות שלי</h2>
     {saved.stops.length === 0 && <p className="hint">עוד לא שמרתם תחנות. פותחים תחנה ולוחצים על ״שמירה״.</p>}
-    <ul className="rows editing">{saved.stops.map((s, i) => <li key={s.id}>
+    <ul className="rows editing" ref={list}>{saved.stops.map((s, i) => <li key={s.id}>
       <div className="editrow"><span className="to"><strong>{s.name}</strong>{s.code && <small>תחנה {s.code}</small>}</span>
         <button className="plain" id={`up-${s.id}`} disabled={i === 0} aria-label={`העברת ${s.name} למעלה`} onClick={() => move(i, -1)}>▲</button>
         <button className="plain" id={`down-${s.id}`} disabled={i === saved.stops.length - 1} aria-label={`העברת ${s.name} למטה`} onClick={() => move(i, 1)}>▼</button>
-        <button className="plain off" aria-label={`הסרה: ${s.name}`} onClick={() => removeStop(s)}>הסרה</button></div>
+        <button className="plain off" aria-label={`הסרה: ${s.name}`} onClick={(e) => fold(e.currentTarget, "li", () => removeStop(saved, save, s))}>הסרה</button></div>
       {saved.lines.filter((l) => l.stopId === s.id).map((l) => <div className="editrow" key={lineKey(l)}><Badge mode={l.mode} line={l.line} /><span className="to">{l.headsign}</span>
-        <button className="plain off" aria-label={`הסרה: ${l.line && `קו ${l.line} `}לכיוון ${l.headsign}, מהתחנה ${s.name}`} onClick={() => save({ lines: saved.lines.filter((x) => x !== l) })}>הסרה</button></div>)}
+        <button className="plain off" aria-label={`הסרה: ${l.line && `קו ${l.line} `}לכיוון ${l.headsign}, מהתחנה ${s.name}`} onClick={(e) => fold(e.currentTarget, ".editrow", () => removeLine(saved, save, l))}>הסרה</button></div>)}
     </li>)}</ul>
     <p className="sr" role="status">{said}</p>
   </>;

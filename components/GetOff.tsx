@@ -62,7 +62,7 @@ export default function GetOff({ trip, audio, stop }: { trip: Trip; audio: Audio
 
   const over = !!watch?.over, ride = rides[watch?.leg ?? 0], near = !!watch?.near;
   return (
-    <div className={near ? "getoff near" : "getoff"}>
+    <div className={near ? "getoff near" : "getoff ux-enter"}>
       <div>
         <div role="alert">{near && <strong>יורדים בקרוב: {ride.to.name}</strong>}</div>
         {over && <strong>הנסיעה הסתיימה</strong>}

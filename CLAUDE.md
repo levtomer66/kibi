@@ -44,6 +44,9 @@ Run the app by hand against the mock instead of the real services:
 - Phone first, 390 px wide. Touch targets at least 44 px.
 - Short, plain Hebrew. An error says what is missing and what to do.
 - Times are shown in Asia/Jerusalem.
+- Motion and feedback come from `components/ux`. Do not write a second version in a screen. It all stops when the phone asks for reduced motion.
+- What can be put back is removed at once, with "ביטול" in a toast (`lib/undo.ts`). Undo puts back only that item, never a copy of the whole list. What cannot be put back asks first.
+- Change screens with `setView` in `app/page.tsx`: it remembers the scroll position for going back.
 
 ## Gotchas
 

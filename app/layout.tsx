@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/rubik";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Offline from "@/components/Offline";
+import { ToastStack } from "@/components/ux";
+import "@/components/ux/ux.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,5 +17,5 @@ export const viewport: Viewport = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="he" dir="rtl"><body>{children}<Offline /></body></html>;
+  return <html lang="he" dir="rtl"><body>{children}<ToastStack /><Offline /></body></html>;
 }
