@@ -126,13 +126,13 @@ Open Bus positions, which are 8 to 14 minutes old. What the ministry's documents
 4. (Done) "Earlier" and "later" trips, using the MOTIS page cursors.
 5. (Done) Share a trip as a link.
 6. (Done) Offline: open the app and favourites without a connection, and say clearly that times are missing.
-7. (Done, not yet tried on a phone) Dark mode, including a dark map style.
+7. (Done) Dark mode, including a dark map style.
 8. (Done) Accessibility: screen reader labels, keyboard use, large text, contrast.
 
 **Status:** built on 2026-12-31, before the rest of Phase 3, which waits for a
 decision on late bus positions. Tested in a browser with the mock and on real
-data. Still to do: try each item on a real iPhone and a real Android phone. The
-automatic accessibility check does not replace trying a screen reader.
+data. The owner confirmed on 2026-12-31 that it works on real phones. The automatic
+accessibility check does not replace trying a screen reader.
 
 **Done when:** each item works on a real iPhone and a real Android phone.
 
@@ -141,7 +141,7 @@ automatic accessibility check does not replace trying a screen reader.
 1. Read the ministry's fare files at `https://gtfs.mot.gov.il/gtfsfiles/` and its GTFS documentation. Confirm the current fare rules before writing code.
 2. ~~Show an estimated price per trip, marked as an estimate.~~ Done: `lib/fares.ts`, regular fare only, without discount profiles. Trains use the straight line, like the ministry's planner. In the Arava north of Eilat most rides show no price, because the exact edge of the area without VAT is not in the app.
 3. (Done: `lib/rides.ts`) Ride log with a monthly total, kept on the phone, with export and delete. A ride is added by hand from the trip screen. Free transfers between separate trips are not counted, and the app says so.
-4. Test whether HopOn or Moovit can open directly on the scan screen. Use only documented links.
+4. Test whether HopOn or Moovit can open directly on the scan screen. Use only documented links. (The owner confirmed that the Pay button works. It opens the app, not its scan screen, because no documented link to that screen is known here.)
 
 **Done when:** estimates match the official price for at least 10 varied trips. Done for prices: all 19 examples in `docs/fares.md` match, in `tests/unit/fares.test.ts`. For the trips with a change the stop of the change is our assumption.
 
@@ -151,10 +151,10 @@ automatic accessibility check does not replace trying a screen reader.
 
 1. Service disruptions. Transitous returns none for Israel (checked 2026-12-31: its ministry source is the timetable only). The ministry's special notices have them, in GTFS Realtime, with the same registration as SIRI SM.
 2. "Get off soon" while the app is open. A web app cannot reliably follow location with the screen locked, so say so in the interface.
-   (Done: `lib/alight.ts`, `components/GetOff.tsx`. Warns 500 m before a bus or light rail stop and 3 km before a train station, or earlier at high speed. Simulated only: try it on a real ride.)
+   (Done: `lib/alight.ts`, `components/GetOff.tsx`. Warns 500 m before a bus or light rail stop and 3 km before a train station, or earlier at high speed. The owner confirmed that it works.)
 3. "Time to leave" notifications need a scheduler and web push. Check what is free before proposing it.
    Checked 2026-12-31: Vercel Queues delays a message by up to 7 days, and the free plan includes 1,000,000 operations a month. The message can carry the push address, so no database is needed. An iPhone gets it only when the app is on the home screen.
-   (Built: `lib/push.ts`, `lib/reminder.ts`, `components/Remind.tsx`, `app/api/remind`, `app/api/queues/remind`. One reminder at a time, up to 6.9 days ahead, by the timetable. Still to do: receive one on a real phone.)
+   (Built: `lib/push.ts`, `lib/reminder.ts`, `components/Remind.tsx`, `app/api/remind`, `app/api/queues/remind`. One reminder at a time, up to 6.9 days ahead, by the timetable. The owner confirmed that it works.)
 
 **Decided on 2026-12-31:** the owner wants all three. Order: 2, 3, then 1 when the ministry answers.
 
