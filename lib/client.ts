@@ -10,7 +10,7 @@ export async function api<T>(path: string, params: Record<string, string | numbe
 }
 
 export type Saved = { home?: Place; work?: Place; stops: Stop[]; payApp?: string };
-const KEY = "baderech:v1";
+const KEY = "kibi:v1";
 
 /** Favourites live only on this phone. */
 export function useSaved() {

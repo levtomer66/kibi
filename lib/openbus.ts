@@ -4,7 +4,7 @@ import type { Vehicle } from "./types";
 // Live bus positions. To switch to the ministry's own feed later, replace this
 // file and keep the liveVehicles() signature: nothing else needs to change.
 const BASE = process.env.OPENBUS_URL ?? "https://open-bus-stride-api.hasadna.org.il";
-const HEADERS = { "User-Agent": `Baderech/0.1 (${process.env.CONTACT ?? "contact not set"})`, Accept: "application/json" };
+const HEADERS = { "User-Agent": `ToKibinimat/0.1 (${process.env.CONTACT ?? "contact not set"})`, Accept: "application/json" };
 // Measured 2026-12-31: Open Bus loads each position about 7.5 minutes after the
 // bus sent it (median 8 minutes), so a shorter window comes back empty.
 const AREA_MINUTES = 12, LINE_MINUTES = 20;

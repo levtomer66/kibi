@@ -1,4 +1,6 @@
-# בדרך (Baderech)
+# סע לקיבינימט (ToKibinimat)
+
+Kibi for short.
 
 Ad-free public transport app for Israel: nearby stops, timetables, live bus
 positions and trip planning. Hebrew, installable on a phone.

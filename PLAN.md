@@ -1,4 +1,4 @@
-# Plan: בדרך (Baderech)
+# Plan: סע לקיבינימט (ToKibinimat, short: Kibi)
 
 An ad-free, Hebrew-first public transport web app for Israel, for personal and
 family use. It runs on Vercel's free plan with free, open data. Version 1 is
@@ -29,7 +29,7 @@ commit, and report briefly before starting the next.
 - `app/api/*`: validated, CDN-cached routes. The browser never calls the data services directly, except for map tiles.
 - `app/api/health` and `/status`: checks each real data source.
 - `app/page.tsx`, `components/*`: map, stop board, planner, trip steps, Pay dialog, favourites.
-- `tests/mock-server.mjs`: stand-in for both data services. `tests/walkthrough.py`: browser walkthrough.
+- `tests/mock-server.mjs`: stand-in for both data services. `tests/walkthrough.spec.ts`: browser walkthrough. `tests/unit/`: unit tests.
 
 ## Assumptions to verify
 
@@ -73,14 +73,15 @@ Original list:
 
 **Status:** done on 2026-12-31. See the results table above. Phase 3 needs a
 decision first: its step 5 ignores positions older than 5 minutes, which today
-means all of them.
+means all of them. On 31 upcoming departures, 11 matched one bus and 20 none,
+mostly because the bus had not started. Matched positions were 11 to 14 minutes old.
 
 ## Phase 2: Repository, tests and deployment
 
 1. Create the Git repository. Ask the owner for the GitHub account and repository name before pushing. It must be public, because Transitous requires open source.
-2. Port `tests/walkthrough.py` to Playwright Test in TypeScript, running against the mock.
-3. Add unit tests for `polyline.ts`, `lineRef()`, `destination()`, `box()` and vehicle de-duplication.
-4. Add a GitHub Action: type check, unit tests, build, walkthrough.
+2. (Done) Port the Python walkthrough to Playwright Test in TypeScript, running against the mock.
+3. (Done) Add unit tests for `polyline.ts`, `lineRef()`, `destination()`, `box()` and vehicle de-duplication.
+4. (Done) Add a GitHub Action: type check, unit tests, build, walkthrough.
 5. Connect Vercel, set `CONTACT` and `NEXT_PUBLIC_SOURCE_URL`, deploy, and open `/status` on the live site.
 6. Have the owner install it on their phone and test location, the map and the Pay button (assumption 7).
 
@@ -90,8 +91,8 @@ means all of them.
 
 Today the stop board mostly shows timetable times. Estimate real ones:
 
-1. For each upcoming departure, load its trip (stops, times, shape) from the MOTIS `trip` endpoint. Cache it.
-2. Match it to a bus by line reference and by `siri_ride__scheduled_start_time` against the trip's first departure.
+1. (Done: `tripDetails()`) For each upcoming departure, load its trip (stops, times, shape) from the MOTIS `trip` endpoint. Cache it.
+2. (Done: `lib/match.ts`) Match it to a bus by line reference and by `siri_ride__scheduled_start_time` against the trip's first departure.
 3. Project the bus position onto the shape. Interpolate the scheduled time at that point. The difference from `recorded_at_time` is the delay.
 4. Estimated arrival = scheduled time at the stop + delay. Drop buses that already passed the stop.
 5. Ignore positions older than 5 minutes, positions far from the shape, and unclear matches. Show the timetable time instead.
@@ -112,7 +113,7 @@ Keep the calculation in a pure function with unit tests: early, late, passed, no
 4. "Earlier" and "later" trips, using the MOTIS page cursors.
 5. Share a trip as a link.
 6. Offline: open the app and favourites without a connection, and say clearly that times are missing.
-7. Dark mode, including a dark map style.
+7. (Done, not yet tried on a phone) Dark mode, including a dark map style.
 8. Accessibility: screen reader labels, keyboard use, large text, contrast.
 
 **Done when:** each item works on a real iPhone and a real Android phone.

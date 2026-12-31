@@ -4,8 +4,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "בדרך", description: "תחבורה ציבורית בישראל, בלי פרסומות",
-  appleWebApp: { capable: true, title: "בדרך", statusBarStyle: "default" },
+  title: "סע לקיבינימט", description: "תחבורה ציבורית בישראל, בלי פרסומות",
+  appleWebApp: { capable: true, title: "Kibi", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
 };
 export const viewport: Viewport = {

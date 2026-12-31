@@ -5,7 +5,7 @@ import type { Departure, Leg, LegStop, Place, Stop, Trip, TripDetails, TripStop 
 // Trip planning, stops, timetables and address search. To move to our own MOTIS
 // server later, point TRANSITOUS_URL at it: the API is the same.
 const BASE = process.env.TRANSITOUS_URL ?? "https://api.transitous.org";
-const HEADERS = { "User-Agent": `Baderech/0.1 (${process.env.CONTACT ?? "contact not set"})`, Accept: "application/json" };
+const HEADERS = { "User-Agent": `ToKibinimat/0.1 (${process.env.CONTACT ?? "contact not set"})`, Accept: "application/json" };
 
 const working = new Map<string, string>();
 

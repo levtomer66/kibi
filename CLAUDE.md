@@ -1,4 +1,6 @@
-# Baderech
+# סע לקיבינימט (ToKibinimat)
+
+Short name: Kibi. Slug: `to-kibinimat`.
 
 Ad-free Hebrew public transport app for Israel. Next.js (App Router), TypeScript,
 MapLibre. Read `PLAN.md` first: it has the phases, decisions and open assumptions.
