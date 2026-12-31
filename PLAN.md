@@ -44,7 +44,7 @@ responses on 2026-12-31, a Thursday around 12:30:
 | 4 | **Partly false.** The newest position is 7 to 8 minutes old and the median 8 to 9. Open Bus loads each snapshot about 7 minutes late, so no query gets fresher ones. In the afternoon the delay grew to 13 to 14 minutes, so the app now looks back from the last loaded minute. |
 | 5 | Mostly true. Usually under 3 seconds, but now and then 15 to 27, even for one row. |
 | 6 | True. Street and place names appear in Hebrew. |
-| 7 | Not tested. Needs phones (Phase 2). |
+| 7 | True on the owner's phone: the Pay button opened the payment app. Other phones and apps are not tested. |
 
 Original list:
 
@@ -78,14 +78,18 @@ mostly because the bus had not started. Matched positions were 11 to 14 minutes 
 
 ## Phase 2: Repository, tests and deployment
 
-1. Create the Git repository. Ask the owner for the GitHub account and repository name before pushing. It must be public, because Transitous requires open source.
+1. (Done) Create the Git repository. Ask the owner for the GitHub account and repository name before pushing. It must be public, because Transitous requires open source.
 2. (Done) Port the Python walkthrough to Playwright Test in TypeScript, running against the mock.
 3. (Done) Add unit tests for `polyline.ts`, `lineRef()`, `destination()`, `box()` and vehicle de-duplication.
 4. (Done) Add a GitHub Action: type check, unit tests, build, walkthrough.
-5. Connect Vercel, set `CONTACT` and `NEXT_PUBLIC_SOURCE_URL`, deploy, and open `/status` on the live site.
-6. Have the owner install it on their phone and test location, the map and the Pay button (assumption 7).
+5. (Done, with the Vercel CLI) Connect Vercel, set `CONTACT` and `NEXT_PUBLIC_SOURCE_URL`, deploy, and open `/status` on the live site.
+6. (Done) Have the owner install it on their phone and test location, the map and the Pay button (assumption 7).
 
 **Done when:** CI is green, the live `/status` is green, and the app opens from the phone's home screen.
+
+**Status:** done on 2026-12-31. The app is live at https://kibi.hatom.im, and the
+owner installed it and tested location, the map and the Pay button. Vercel is not
+connected to GitHub, so each update needs `vercel deploy --prod`.
 
 ## Phase 3: Better arrival times
 
