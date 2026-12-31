@@ -44,6 +44,9 @@ Run the app by hand against the mock instead of the real services:
 - Phone first, 390 px wide. Touch targets at least 44 px.
 - Short, plain Hebrew. An error says what is missing and what to do.
 - Times are shown in Asia/Jerusalem.
+- The design is a timeline: `Ruler` (next half hour at a stop), the stop's departures with space for the wait, and `TripBar` (all trips on one scale). The arithmetic is in `lib/timeline.ts`. A full shape is real time, an outlined one is the timetable.
+- Kibi the bus (`components/Kibi.tsx`) appears only on empty and failed screens and in the icon. The text next to it must still say what is missing and what to do.
+- Text at 200% must stay readable at 390 px: look at it, because words broken into letters pass the overflow test.
 - Motion and feedback come from `components/ux`. Do not write a second version in a screen. It all stops when the phone asks for reduced motion.
 - What can be put back is removed at once, with "ביטול" in a toast (`lib/undo.ts`). Undo puts back only that item, never a copy of the whole list. What cannot be put back asks first.
 - Change screens with `setView` in `app/page.tsx`: it remembers the scroll position for going back.

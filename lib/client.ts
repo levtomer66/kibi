@@ -63,6 +63,9 @@ export function typicalAge(times: string[]): number | null {
   return Math.max(0, Math.round(ages[ages.length >> 1]));
 }
 
+/** Real time, or only planned. Every time on the screen says which. */
+export const source = (d: Departure) => (d.realTime ? "זמן אמת" : "לפי הלוח");
+
 export type Kind = "walk" | "bus" | "rail" | "tram" | "other";
 export function kind(mode: string): Kind {
   if (mode === "WALK") return "walk";

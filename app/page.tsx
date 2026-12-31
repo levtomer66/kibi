@@ -5,20 +5,23 @@ import { flushSync } from "react-dom";
 import Badge from "@/components/Badge";
 import { EditFavourites, FavouriteStops } from "@/components/Favourites";
 import GetOff, { openSound } from "@/components/GetOff";
+import Kibi, { KibiSays } from "@/components/Kibi";
 import Pay from "@/components/Pay";
 import Remind, { ReminderSet } from "@/components/Remind";
 import RideLog, { useRides } from "@/components/RideLog";
 import SearchField from "@/components/SearchField";
 import Skeleton from "@/components/Skeleton";
+import TripBar, { AxisTimes } from "@/components/TripBar";
 import { GlideIndicator, pulse, reflow, SwapIcon, toast } from "@/components/ux";
 import { isNow } from "@/lib/alight";
-import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, typicalAge, useOnline, useSaved } from "@/lib/client";
+import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, source, typicalAge, useOnline, useSaved } from "@/lib/client";
 import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
 import type { Box } from "@/lib/http";
 import { useReminder } from "@/lib/reminder";
 import { byMonth, monthOf, rideOf } from "@/lib/rides";
 import { readShared, shareLink } from "@/lib/share";
+import { axisOf, spaceFor } from "@/lib/timeline";
 import { mergeTrips, sortTrips, walkMinutes, type Order } from "@/lib/trips";
 import { removeStop } from "@/lib/undo";
 import type { Departure, Place, Stop, Trip, TripPage, Vehicle } from "@/lib/types";
@@ -223,6 +226,8 @@ export default function Page() {
     } catch (e) { if ((e as Error).name !== "AbortError") toast("לא הצלחנו לשתף"); }
   }
 
+  const coming = board?.filter((d) => minutesUntil(d.time) >= -1).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  const axis = trips && axisOf(trips);
   const age = typicalAge(vehicles.map((v) => v.recordedAt));
   const isSaved = !!stop && saved.stops.some((s) => s.id === stop.id);
   const lineSaved = (d: Departure) => !!stop && saved.lines.some((l) => l.stopId === stop.id && lineKey(l) === lineKey(d));
@@ -283,11 +288,14 @@ export default function Page() {
         {view === "home" && <>
           <h1 className="sr" tabIndex={-1}>סע לקיבינימט</h1>
           <ReminderSet {...reminding} />
-          <button className="where" onClick={() => planTo(null)}>לאן נוסעים?</button>
-          <div className="chips">{pinned("home", "הבית")}{pinned("work", "העבודה")}</div>
-          <div className="titlerow"><h2>התחנות שלי</h2><button className="plain" onClick={() => setView("edit")}>עריכה</button></div>
-          {saved.stops.length > 0 && <FavouriteStops saved={saved} onOpen={openStop} />}
-          {saved.stops.length === 0 && <p className="hint">נגיעה בתחנה במפה מציגה את האוטובוסים הקרובים. אפשר לשמור תחנות שחוזרים אליהן.</p>}
+          {saved.stops.length === 0 && <div className="card hello"><Kibi size={128} /><div><strong className="bubble">נו, לאן?</strong>
+            <p className="hint">נגיעה בתחנה במפה מציגה את האוטובוסים הקרובים. אפשר לשמור תחנות שחוזרים אליהן.</p></div></div>}
+          <FavouriteStops saved={saved} onOpen={openStop}>
+            <button className="where" onClick={() => planTo(null)}><svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>לאן נוסעים?</button>
+            <div className="chips">{pinned("home", "הבית")}{pinned("work", "העבודה")}</div>
+          </FavouriteStops>
+          <div className="card more">
+          <div className="titlerow"><h2>מועדפים</h2><button className="plain" onClick={() => setView("edit")}>עריכה</button></div>
           {stops.length > 0 && <details className="nearby" open={nearOpen} onToggle={(e) => setNearOpen(e.currentTarget.open)}><summary>תחנות קרובות ברשימה</summary>
             <ul className="rows">{[...stops].sort((a, b) => metres(searchNear, a) - metres(searchNear, b)).slice(0, 8).map((s) => <li key={s.id}><button onClick={() => openStop(s)}>
               <strong>{s.name}</strong><small>{[s.code && `תחנה ${s.code}`, me && `${Math.round(metres(me, s) / 10) * 10} מ׳ ממך`].filter(Boolean).join(" · ")}</small></button></li>)}</ul></details>}
@@ -295,7 +303,7 @@ export default function Page() {
           <footer>
             מסלולים: <a href="https://transitous.org/sources/" target="_blank" rel="noreferrer">Transitous</a> · מיקומים: <a href="https://open-bus.hasadna.org.il/" target="_blank" rel="noreferrer">דאטאבוס, הסדנא לידע ציבורי</a> · מפה: <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a>, <a href="https://openmaptiles.org" target="_blank" rel="noreferrer">OpenMapTiles</a> · נתוני משרד התחבורה · <a href="/status">בדיקת מערכת</a>
             {process.env.NEXT_PUBLIC_SOURCE_URL && <> · <a href={process.env.NEXT_PUBLIC_SOURCE_URL} target="_blank" rel="noreferrer">קוד המקור</a></>}
-          </footer>
+          </footer></div>
         </>}
 
         {view === "edit" && <>
@@ -314,27 +322,34 @@ export default function Page() {
             <button className="plain" aria-pressed={isSaved} onClick={(e) => { pulse(e.currentTarget); if (isSaved) removeStop(saved, save, stop); else save({ stops: [...saved.stops, stop] }); }}><SwapIcon on={isSaved} off="☆" onIcon="★" /> {isSaved ? "שמורה" : "שמירה"}</button>
           </header>
           {line && <button className="filter ux-enter" onClick={() => setLine(null)}>במפה: רק {line.name ? `קו ${line.name}` : "הרכבת שבחרתם"} ({vehicles.length}) ✕</button>}
-          {boardFailed && <p className="note">{board ? "לא הצלחנו לעדכן. מוצגים הזמנים האחרונים שהתקבלו." : online ? "זמני התחנה לא זמינים כרגע. מנסים שוב כל חצי דקה." : "אין חיבור לרשת, ולכן אין זמנים. הם יופיעו כשהחיבור יחזור."}</p>}
+          {boardFailed && board && <p className="note">לא הצלחנו לעדכן. מוצגים הזמנים האחרונים שהתקבלו.</p>}
+          {boardFailed && !board && <KibiSays mood="stuck" say={online ? "נתקענו." : "אין קליטה."}>{online ? "זמני התחנה לא זמינים כרגע. מנסים שוב כל חצי דקה." : "אין חיבור לרשת, ולכן אין זמנים. הם יופיעו כשהחיבור יחזור."}</KibiSays>}
           <p className="sr" role="status">{!board && !boardFailed ? "טוענים זמנים" : ""}</p>
           {!board && !boardFailed && <Skeleton rows={4} />}
-          {board?.length === 0 && <p className="note">אין יציאות קרובות מהתחנה הזאת.</p>}
-          {board && <ul className="rows board ux-reveal">{board.filter((d) => minutesUntil(d.time) >= -1).map((d) => {
-            const m = minutesUntil(d.time);
-            return <li key={d.id}><button disabled={!d.lineRef} aria-pressed={!!line && line.ref === d.lineRef} className={line?.ref === d.lineRef && line ? "dep on" : "dep"} onClick={() => d.lineRef && setLine({ ref: d.lineRef, name: d.line })}>
-              <Badge mode={d.mode} line={d.line} />
-              <span className="to"><strong>{d.headsign}</strong><small>{d.agency}</small></span>
-              <span className="time">{d.cancelled ? <strong className="off">בוטל</strong> : <><strong>{m <= 0 ? "עכשיו" : m < 60 ? `${m} דק׳` : clock(d.time)}</strong>
-                <small className={d.realTime ? "live" : ""}>{d.realTime ? "זמן אמת" : `לפי הלוח ${clock(d.time)}`}</small></>}</span>
-            </button>
-            <button className="star" aria-pressed={lineSaved(d)} aria-label={`מועדפים: ${d.line && `קו ${d.line} `}לכיוון ${d.headsign}`} onClick={(e) => { pulse(e.currentTarget); toggleLine(d); }}><SwapIcon on={lineSaved(d)} off="☆" onIcon="★" /></button></li>;
-          })}</ul>}
-          {!!board?.length && <p className="hint">נגיעה בקו מציגה איפה היו האוטובוסים שלו לפני כמה דקות. ☆ מוסיף את הקו למסך הבית.</p>}
+          {coming?.length === 0 && <KibiSays mood="asleep" say="שקט פה.">אין יציאות קרובות מהתחנה הזאת.</KibiSays>}
+          {!!coming?.length && <div className="ux-reveal">
+          <p className="nowline"><span><span className="sr">עכשיו </span>{clock(new Date().toISOString())}</span></p>
+          <ul className="board">{coming.map((d, i) => {
+            const m = minutesUntil(d.time), on = !!line && line.ref === d.lineRef;
+            // Only what really leaves counts as an end of the wait.
+            const before = coming.slice(0, i).findLast((x) => !x.cancelled), wait = Math.round((Date.parse(d.time) - (before ? Date.parse(before.time) : Date.now())) / 60000);
+            return <li key={d.id} className={`${kind(d.mode)} ${d.cancelled ? "gone" : d.realTime ? "now" : ""}`} style={{ paddingTop: `${0.5 + spaceFor(i ? Math.min(wait, minutesUntil(d.time) - minutesUntil(coming[i - 1].time)) : wait)}rem` }}>
+              {wait >= 20 && !d.cancelled && <small className="pause">{duration(wait)} בלי יציאות</small>}
+              <time>{clock(d.time)}</time>
+              <div className={on ? "card on" : "card"}><button disabled={!d.lineRef} aria-pressed={on} className="dep" onClick={() => d.lineRef && setLine({ ref: d.lineRef, name: d.line })}>
+                <Badge mode={d.mode} line={d.line} />
+                <span className="to"><strong>{d.headsign}</strong><small>{d.agency && `${d.agency} · `}<span className={d.realTime ? "live" : ""}>{source(d)}</span></small></span>
+                <span className="time">{d.cancelled ? <strong className="off">בוטל</strong> : <strong>{m <= 0 ? "עכשיו" : duration(m)}</strong>}</span>
+              </button>
+              <button className="star" aria-pressed={lineSaved(d)} aria-label={`מועדפים: ${d.line && `קו ${d.line} `}לכיוון ${d.headsign}`} onClick={(e) => { pulse(e.currentTarget); toggleLine(d); }}><SwapIcon on={lineSaved(d)} off="☆" onIcon="★" /></button></div></li>;
+          })}</ul></div>}
+          {!!coming?.length && <p className="hint">נגיעה בקו מציגה איפה היו האוטובוסים שלו לפני כמה דקות. ☆ מוסיף את הקו למסך הבית.</p>}
         </>}
 
         {view === "plan" && <>
           <header><button className="plain" onClick={goHome}>חזרה</button><div><h1 tabIndex={-1}>תכנון נסיעה</h1></div><span /></header>
-          <SearchField label="מאיפה" value={from} placeholder={me ? HERE : "כתובת, מקום או תחנה"} near={searchNear} onPick={(p) => edit(() => setFrom(p))} />
-          <SearchField label="לאן" value={to} placeholder="כתובת, מקום או תחנה" near={searchNear} autoFocus={!to} onPick={(p) => edit(() => setTo(p))} />
+          <div className="route"><SearchField label="מאיפה" value={from} placeholder={me ? HERE : "כתובת, מקום או תחנה"} near={searchNear} onPick={(p) => edit(() => setFrom(p))} />
+          <SearchField label="לאן" value={to} placeholder="כתובת, מקום או תחנה" near={searchNear} autoFocus={!to} onPick={(p) => edit(() => setTo(p))} /></div>
           {to && <div className="pins">
             <button className="plain" onClick={(e) => keepAs("home", e.currentTarget)}>{saved.home?.name === to.name ? "✓ נשמר כבית" : "שמירה כבית"}</button>
             <button className="plain" onClick={(e) => keepAs("work", e.currentTarget)}>{saved.work?.name === to.name ? "✓ נשמר כעבודה" : "שמירה כעבודה"}</button>
@@ -349,17 +364,18 @@ export default function Page() {
           {!trips && <button className="primary" disabled={!start || !to} aria-busy={planning === "busy"} onClick={search}>{planning === "busy" ? "מחפשים מסלולים…" : "הצגת מסלולים"}</button>}
           {!start && !noLocation && to && <p className="note">ממתינים למיקום שלכם. אפשר גם לבחור נקודת מוצא.</p>}
           {planning === "busy" && <Skeleton rows={2} tall />}
-          {planning === "failed" && <p className="note" role="alert">{online ? "תכנון הנסיעה לא זמין כרגע. כדאי לנסות שוב בעוד רגע." : "אין חיבור לרשת, ולכן אי אפשר לתכנן נסיעה."}</p>}
+          {planning === "failed" && <KibiSays mood="stuck" say={online ? "נתקענו." : "אין קליטה."} alert>{online ? "תכנון הנסיעה לא זמין כרגע. כדאי לנסות שוב בעוד רגע." : "אין חיבור לרשת, ולכן אי אפשר לתכנן נסיעה."}</KibiSays>}
           <p className="sr" role="status">{planning === "busy" ? "מחפשים מסלולים" : trips ? `${trips.length} מסלולים` : ""}</p>
-          {trips?.length === 0 && <p className="note">לא מצאנו מסלול. אפשר לנסות שעה אחרת או נקודה קרובה.</p>}
+          {trips?.length === 0 && <KibiSays say="לשם אני לא מגיע.">לא מצאנו מסלול. אפשר לנסות שעה אחרת או נקודה קרובה.</KibiSays>}
           {!!trips && trips.length > 1 && <div className="when four" role="group" aria-label="סידור המסלולים לפי">
             <GlideIndicator activeKey={order} activeSelector="[aria-pressed=true]" />
             {orders.map(([k, t]) => <button key={k} aria-pressed={order === k} onClick={() => reflow(tripList.current, () => flushSync(() => setOrder(k)))}>{t}</button>)}</div>}
           {trips && pages?.earlier && <button className="plain page" aria-disabled={paging === "later"} aria-busy={paging === "earlier"} onClick={() => more("earlier")}>{paging === "earlier" ? "מחפשים…" : "מוקדם יותר"}</button>}
-          {trips && <ul className={fresh ? "rows trips ux-reveal" : "rows trips"} ref={tripList}>{sortTrips(trips, order).map((t) => { const fare = estimateFare(t.legs); return <li key={t.id}><button onClick={() => { setTrip(t); setLine(null); setFresh(false); setView("trip"); }}>
+          {axis && <AxisTimes axis={axis} />}
+          {trips && <ul className={fresh ? "trips ux-reveal" : "trips"} ref={tripList}>{sortTrips(trips, order).map((t) => { const fare = estimateFare(t.legs); return <li key={t.id} className="card"><button onClick={() => { setTrip(t); setLine(null); setFresh(false); setView("trip"); }}>
             <span className="line1"><strong>{duration(t.minutes)}</strong><span>{clock(t.start)} – {clock(t.end)}</span></span>
-            <span className="legs">{t.legs.map((l, i) => l.mode === "WALK" ? <span key={i} className="walkbit">{l.minutes} דק׳ הליכה</span> : <Badge key={i} mode={l.mode} line={l.line} />)}</span>
-            <small>{changes(t)}{walkMinutes(t) > 0 && t.transfers > 0 && ` · ${walkMinutes(t)} דק׳ הליכה בסך הכול`}</small>
+            {axis && <TripBar trip={t} axis={axis} />}
+            <small>{[t.legs.filter((l) => l.mode !== "WALK").map((l) => `${kindName[kind(l.mode)]}${l.line && ` ${l.line}`}`).join(" ← "), changes(t), walkMinutes(t) > 0 && t.transfers > 0 && `${walkMinutes(t)} דק׳ הליכה`].filter(Boolean).join(" · ")}</small>
             {fare && <small>מחיר משוער: {shekels(fare.total)}, תעריף רגיל{fare.mayHaveChanged && <span className="warn"> · ייתכן שהשתנה</span>}{fare.cheaperDay !== undefined && ` · חופשי יומי: ${shekels(fare.cheaperDay)}`}</small>}
           </button></li>; })}</ul>}
           {paging === "failed" && <p className="note" role="alert">לא הצלחנו לטעון עוד מסלולים. כדאי לנסות שוב.</p>}
@@ -370,7 +386,7 @@ export default function Page() {
           <header><button className="plain" onClick={() => { setTrip(null); setLine(null); setView("plan"); }}>חזרה</button>
             <div><h1 tabIndex={-1}>{duration(trip.minutes)}</h1><small>{clock(trip.start)} – {clock(trip.end)}</small></div><button className="plain" onClick={() => share(trip)}>שיתוף</button></header>
           <FareNote trip={trip} />
-          <ol className="steps">{trip.legs.map((l, i) => {
+          <ol className="steps card">{trip.legs.map((l, i) => {
             const last = i === trip.legs.length - 1;
             return <li key={i} className={kind(l.mode)}>
               <time>{clock(l.start)}</time>

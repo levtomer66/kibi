@@ -13,7 +13,7 @@
     "walkthrough": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/rubik": "^6.0.0",
+    "@fontsource-variable/assistant": "^6.0.1",
     "@vercel/queue": "^0.12.1",
     "maplibre-gl": "^6.23.1",
     "next": "^16.5.3",

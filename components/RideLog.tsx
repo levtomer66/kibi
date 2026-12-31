@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Badge from "@/components/Badge";
+import { KibiSays } from "@/components/Kibi";
 import { clock, kind, kindName, shekels } from "@/lib/client";
 import { collapseThen, Odometer, restoreAt, toast } from "@/components/ux";
 import { byMonth, parseRides, toCsv, type Ride } from "@/lib/rides";
@@ -57,7 +58,7 @@ export default function RideLog({ rides, change }: { rides: Ride[]; change: (how
   }
 
   return <>
-    {rides.length === 0 && <p className="hint">היומן ריק. מתכננים נסיעה, פותחים מסלול ולוחצים על ״הוספה ליומן״.</p>}
+    {rides.length === 0 && <KibiSays mood="asleep" say="עוד לא נסענו.">היומן ריק. מתכננים נסיעה, פותחים מסלול ולוחצים על ״הוספה ליומן״.</KibiSays>}
     {byMonth(rides).map((m) => <section key={m.key} aria-label={monthName(m.key)}>
       <div className="titlerow month"><h2>{monthName(m.key)}</h2><strong><Odometer value={shekels(m.total).split("\u00a0")[0]} />{"\u00a0₪"}</strong></div>
       <small>{m.rides.length === 1 ? "נסיעה אחת" : `${m.rides.length} נסיעות`}{m.unpriced > 0 && `, ${m.unpriced === m.rides.length ? "בלי מחיר ידוע" : m.unpriced === 1 ? "אחת מהן בלי מחיר ידוע" : `${m.unpriced} מהן בלי מחיר ידוע`}`}</small>

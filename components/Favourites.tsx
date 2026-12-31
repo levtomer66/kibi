@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Badge from "@/components/Badge";
+import Ruler from "@/components/Ruler";
 import SearchField from "@/components/SearchField";
 import { api, clock, lineKey, minutesUntil, type FavLine, type Save, type Saved } from "@/lib/client";
 import { collapseThen, reflow } from "@/components/ux";
@@ -24,10 +25,13 @@ function Line({ line, board }: { line: FavLine; board: Departure[] | "failed" | 
   );
 }
 
-/** The rider's stops, each with the next times of the lines they chose there. */
-export function FavouriteStops({ saved, onOpen }: { saved: Saved; onOpen: (s: Stop) => void }) {
+/** Lines shown in full for one stop, so that the search button stays on the screen. */
+const MOST = 3;
+
+/** The rider's stops, with the next times. The first one stands above the search button (`children`), the others below it. */
+export function FavouriteStops({ saved, onOpen, children }: { saved: Saved; onOpen: (s: Stop) => void; children: React.ReactNode }) {
   const [boards, setBoards] = useState<Record<string, Departure[] | "failed">>({});
-  const ids = saved.stops.filter((s) => saved.lines.some((l) => l.stopId === s.id)).map((s) => s.id).join("\n");
+  const ids = saved.stops.filter((s, i) => i === 0 || saved.lines.some((l) => l.stopId === s.id)).map((s) => s.id).join("\n");
   useEffect(() => {
     if (!ids) return;
     const c = new AbortController();
@@ -42,12 +46,22 @@ export function FavouriteStops({ saved, onOpen }: { saved: Saved; onOpen: (s: St
     document.addEventListener("visibilitychange", load); window.addEventListener("online", load);
     return () => { c.abort(); clearInterval(t); document.removeEventListener("visibilitychange", load); window.removeEventListener("online", load); };
   }, [ids]);
-  return (
-    <ul className="rows favs">{saved.stops.map((s) => <li key={s.id}><button onClick={() => onOpen(s)}>
-      <strong>{s.name}</strong>{s.code && <small>תחנה {s.code}</small>}
-      {saved.lines.filter((l) => l.stopId === s.id).map((l) => <Line key={lineKey(l)} line={l} board={boards[s.id]} />)}
-    </button></li>)}</ul>
-  );
+  const card = (s: Stop) => {
+    const lines = saved.lines.filter((l) => l.stopId === s.id), board = boards[s.id];
+    // With chosen lines only those, otherwise everything that leaves from the stop.
+    const shown = Array.isArray(board) ? board.filter((d) => !lines.length || lines.some((l) => lineKey(l) === lineKey(d))) : [];
+    return <li key={s.id} className="card"><button onClick={() => onOpen(s)}>
+      <span className="stopname"><strong>{s.name}</strong>{s.code && <small>תחנה {s.code}</small>}</span>
+      {ids.split("\n").includes(s.id) && (Array.isArray(board) ? <Ruler departures={shown} /> : board === "failed" ? !lines.length && <span className="note">אין זמנים כרגע</span> : <span className="ruler ux-skel" aria-hidden />)}
+      {lines.slice(0, MOST).map((l) => <Line key={lineKey(l)} line={l} board={board} />)}
+      {lines.length > MOST && <small>ועוד {lines.length - MOST === 1 ? "קו אחד" : `${lines.length - MOST} קווים`}</small>}
+    </button></li>;
+  };
+  return <>
+    {saved.stops.length > 0 && <ul className="favs">{card(saved.stops[0])}</ul>}
+    {children}
+    {saved.stops.length > 1 && <ul className="favs">{saved.stops.slice(1).map(card)}</ul>}
+  </>;
 }
 
 export function EditFavourites({ saved, save, near }: { saved: Saved; save: Save; near: { lat: number; lon: number } }) {

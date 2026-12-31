@@ -53,7 +53,7 @@ Original list:
 3. That `route_id` equals `siri_route__line_ref` in Open Bus. "Tap a line to see its buses" depends on it.
 4. Open Bus positions are only a few minutes old. The code looks back 10 minutes.
 5. Open Bus answers map-area queries within 20 seconds.
-6. OpenFreeMap's `bright` style has Hebrew names in `name:he`.
+6. OpenFreeMap's `positron` (light) and `dark` styles have Hebrew names in `name:he`. `components/MapView.tsx` gives both the colours of the app.
 7. The Android `intent://` links open HopOn (`co.hopon.client`) and Moovit (`com.tranzmate`), and both App Store links are right.
 
 ---

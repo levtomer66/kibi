@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/rubik";
+import "@fontsource-variable/assistant";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Offline from "@/components/Offline";
 import { ToastStack } from "@/components/ux";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover", colorScheme: "light dark",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#12263f" }, { media: "(prefers-color-scheme: dark)", color: "#0f1823" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#0b5c58" }, { media: "(prefers-color-scheme: dark)", color: "#0c1a1b" }],
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

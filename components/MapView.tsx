@@ -7,7 +7,7 @@ import type { Box } from "@/lib/http";
 import type { Stop, Trip, Vehicle } from "@/lib/types";
 
 const fixedStyle = process.env.NEXT_PUBLIC_MAP_STYLE;
-const styleUrl = (dark: boolean) => fixedStyle ?? `https://tiles.openfreemap.org/styles/${dark ? "dark" : "bright"}`;
+const styleUrl = (dark: boolean) => fixedStyle ?? `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
 const darkQuery = "(prefers-color-scheme: dark)";
 type Shapes = FeatureCollection;
 const empty: Shapes = { type: "FeatureCollection", features: [] };
@@ -18,30 +18,40 @@ const ownLayers: maplibre.LayerSpecification[] = [
   { id: "route-ride", type: "line", source: "route", filter: ["!", ["get", "walk"]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 5 } },
   { id: "route-walk", type: "line", source: "route", filter: ["get", "walk"], layout: { "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 4, "line-dasharray": [0.1, 2] } },
   { id: "stops", type: "circle", source: "stops", paint: {
-    "circle-radius": ["case", ["get", "active"], 10, 6], "circle-color": ["case", ["get", "active"], "#f2b705", "#fff"],
-    "circle-stroke-color": "#12263f", "circle-stroke-width": 2.5 } },
+    "circle-radius": ["case", ["get", "active"], 10, 6], "circle-color": ["case", ["get", "active"], "#ff6a45", "#fff"],
+    "circle-stroke-color": "#12302f", "circle-stroke-width": 2.5 } },
   // An invisible larger circle makes stops easy to hit with a thumb.
   { id: "stops-touch", type: "circle", source: "stops", paint: { "circle-radius": 18, "circle-opacity": 0 } },
 ];
 
 /** OpenFreeMap's dark style is nearly black on black. These colours make its streets, water and railways visible. */
 const darkColors: Record<string, string> = {
-  background: "#131e2b", water: "#0b3350", waterway: "#0b3350", building: "#1a2737",
-  landcover_wood: "#17302a", landuse_park: "#17302a", landuse_residential: "#131e2b",
-  "aeroway-area": "#1a2737", "aeroway-runway": "#2c3b4e", "aeroway-taxiway": "#2c3b4e", road_area_pier: "#131e2b", road_pier: "#131e2b",
-  highway_path: "#29384a", highway_minor: "#2f3f53", highway_major_inner: "#3a4c62", highway_major_subtle: "#3a4c62", highway_major_casing: "#1a2737",
-  highway_motorway_inner: "#4a5f79", highway_motorway_subtle: "#4a5f79", highway_motorway_casing: "#1a2737",
-  railway: "#5b6f88", railway_minor: "#5b6f88", railway_transit: "#5b6f88",
+  background: "#122324", water: "#0c3a47", waterway: "#0c3a47", building: "#1a2f30",
+  landcover_wood: "#17362c", landuse_park: "#17362c", landuse_residential: "#122324",
+  "aeroway-area": "#1a2f30", "aeroway-runway": "#2b4445", "aeroway-taxiway": "#2b4445", road_area_pier: "#122324", road_pier: "#122324",
+  highway_path: "#294142", highway_minor: "#2f4a4b", highway_major_inner: "#3a5859", highway_major_subtle: "#3a5859", highway_major_casing: "#1a2f30",
+  highway_motorway_inner: "#4a6b6c", highway_motorway_subtle: "#4a6b6c", highway_motorway_casing: "#1a2f30",
+  railway: "#5d7f7f", railway_minor: "#5d7f7f", railway_transit: "#5d7f7f",
 };
 
+/** The light map in the colours of the app. Its many layers are told apart by what they draw. */
+function lightColor(l: maplibre.LayerSpecification): string | null {
+  const what = "source-layer" in l ? l["source-layer"] : undefined;
+  if (l.type === "background") return "#eaf2f1";
+  if (l.type === "fill") return what === "water" ? "#bbdde0" : what === "park" || what === "landcover" ? "#d3e8dc" : what === "building" ? "#dfeae9" : "#eaf2f1";
+  if (l.type === "line" && what === "waterway") return "#bbdde0";
+  if (l.type === "line" && what === "transportation") return /rail/.test(l.id) ? "#9db8b5" : /casing/.test(l.id) ? "#cfe0de" : "#fff";
+  return null;
+}
+
 /** Prepares a downloaded style: Hebrew names, plus our own layers. A new style replaces everything on the map, so they go in with it. */
-function prepare(style: maplibre.StyleSpecification, own: { route: Shapes; stops: Shapes }, recolor: boolean): maplibre.StyleSpecification {
+function prepare(style: maplibre.StyleSpecification, own: { route: Shapes; stops: Shapes }, theme: "light" | "dark" | null): maplibre.StyleSpecification {
   const layers = style.layers.map((original): maplibre.LayerSpecification => {
     let layer = original;
-    if (recolor) {
-      const color = darkColors[layer.id];
+    if (theme) {
+      const color = theme === "dark" ? darkColors[layer.id] : lightColor(layer);
       if (color) layer = { ...layer, paint: { ...layer.paint, [`${layer.type}-color`]: color } } as maplibre.LayerSpecification;
-      if (layer.type === "symbol") layer = { ...layer, paint: { ...layer.paint, "text-color": "#d5dfe9", "text-halo-color": "#0f1823", "text-halo-width": 1.5 } };
+      if (layer.type === "symbol") layer = { ...layer, paint: { ...layer.paint, "text-color": theme === "dark" ? "#d3e2e0" : "#3d5a58", "text-halo-color": theme === "dark" ? "#0c1a1b" : "#f4f8f7", "text-halo-width": 1.5 } };
     }
     if (layer.type !== "symbol" || !JSON.stringify(layer.layout?.["text-field"] ?? "").includes("name")) return layer;
     return { ...layer, layout: { ...layer.layout, "text-field": ["coalesce", ["get", "name:he"], ["get", "name"]] } };
@@ -72,7 +82,7 @@ export default function MapView(props: Props) {
   useEffect(() => {
     maplibre.setWorkerUrl("/maplibre-worker.mjs");
     const dark = window.matchMedia(darkQuery);
-    const themed = (isDark: boolean): maplibre.TransformStyleFunction => (_, next) => prepare(next, shapes.current, isDark && !fixedStyle);
+    const themed = (isDark: boolean): maplibre.TransformStyleFunction => (_, next) => prepare(next, shapes.current, fixedStyle ? null : isDark ? "dark" : "light");
     const m = new maplibre.Map({
       container: holder.current!, style: styleUrl(dark.matches), transformStyle: themed(dark.matches), center: [34.7818, 32.0753], zoom: 14.5,
       minZoom: 6, locale: { "Map.Title": "מפה" }, attributionControl: false /* credits are shown by the page */, dragRotate: false, pitchWithRotate: false,
