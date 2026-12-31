@@ -240,6 +240,51 @@ test("trips can be sorted, and earlier and later ones added", async ({ page }) =
   await noOverflow(page); await accessible(page);
 });
 
+test("trips show an estimated price, and the trip screen says when prices were checked", async ({ page }) => {
+  await page.goto("/");
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  const rows = page.locator(".trips button");
+  await expect(rows.filter({ hasText: "1:11" })).toContainText(/מחיר משוער: 19\s₪, תעריף רגיל/);
+  await expect(rows.filter({ hasText: "57 דק׳" })).toContainText(/מחיר משוער: 35\s₪, תעריף רגיל/);   // bus 8 + train 27
+  await rows.filter({ hasText: "57 דק׳" }).click();
+  await expect(page.locator(".fare")).toContainText(/מחיר משוער: 35\s₪/);
+  await expect(page.locator(".fare")).toContainText("תעריף רגיל, בלי הנחות. המחירים נבדקו ב־31.12.2026.");
+  await expect(page.locator(".fare")).not.toContainText("חופשי יומי");
+  await noOverflow(page); await accessible(page);
+});
+
+test("the price says when it may have changed and when a day pass costs less, and an unknown price is not guessed", async ({ page }) => {
+  await page.route("**/api/plan?*", async (route) => {
+    const found = await (await route.fetch()).json();
+    const bus = found.trips[0].legs[1], walk = found.trips[1].legs[0];
+    // Noon on a day after the planned price update.
+    const at = (min: number) => new Date(Date.parse("2027-02-01T10:00:00Z") + min * 60000).toISOString();
+    const legs = [0, 60, 120].map((m) => ({ ...bus, start: at(m), end: at(m + 50) }));
+    const trip = (id: string, minutes: number, legs: unknown[]) => ({ id, start: at(0), end: at(minutes), minutes, transfers: 2, legs });
+    await route.fulfill({ json: { trips: [trip("a", 170, legs), trip("b", 171, [walk, { ...legs[0], cancelled: true }]), trip("c", 172, [walk, { ...legs[0], mode: "OTHER" }])] } });
+  });
+  await page.goto("/");
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  const rows = page.locator(".trips button");
+  await expect(rows.nth(0)).toContainText(/מחיר משוער: 57\s₪, תעריף רגיל · ייתכן שהשתנה · חופשי יומי: 37\.50\s₪/);
+  await expect(rows.nth(1)).not.toContainText("₪");
+  await expect(rows.nth(2)).not.toContainText("₪");
+  await rows.nth(0).click();
+  await expect(page.locator(".fare")).toContainText(/מחיר משוער: 57\s₪/);
+  await expect(page.locator(".fare")).toContainText("ב־25.1.2027 תוכנן עדכון מחירים, אז ייתכן שהמחיר השתנה.");
+  await expect(page.locator(".fare")).toContainText(/חופשי יומי עולה פחות: 37\.50\s₪/);
+  await noOverflow(page); await accessible(page);
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await noOverflow(page); await accessible(page);
+  await button(page, "חזרה").click();
+  await noOverflow(page); await accessible(page);
+  await rows.nth(1).click();
+  await expect(page.locator(".fare")).toHaveText("אין לנו הערכת מחיר לנסיעה הזאת.");
+});
+
 test("a shared trip opens as a filled in search, without searching by itself", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: (d: ShareData) => { (window as unknown as { sent: ShareData }).sent = d; return Promise.resolve(); } }));
   const searches: string[] = [];
