@@ -22,8 +22,9 @@ export default defineConfig({
   expect: { timeout: 30000 },
   use: {
     baseURL: app,
-    // Google Chrome is used locally. CI installs Playwright's own Chromium.
-    channel: process.env.CI ? undefined : "chrome",
+    // Google Chrome is used locally. CI installs Playwright's own Chromium. Its name is given because the
+    // default there is a smaller browser, which cannot show notifications.
+    channel: process.env.CI ? "chromium" : "chrome",
     launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
     viewport: { width: 390, height: 844 },
     hasTouch: true,
