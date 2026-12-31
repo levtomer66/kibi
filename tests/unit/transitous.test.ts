@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lineRef } from "@/lib/transitous";
+import { lineRef, plan } from "@/lib/transitous";
 import { fixture } from "./fixture";
 
 test("the line reference is the ministry's number at the end of a real route id", () => {
@@ -20,4 +20,17 @@ test("a route from another feed, without a number or missing has no line referen
   assert.equal(lineRef("il-Israel-MOT_"), undefined);
   assert.equal(lineRef(""), undefined);
   assert.equal(lineRef(undefined), undefined);
+});
+
+test("a page of trips has unique ids and says how to get earlier and later ones", async (t) => {
+  const real = fixture<{ itineraries: object[]; direct: object[]; previousPageCursor: string; nextPageCursor: string }>("plan");
+  const asked: URL[] = [];
+  t.mock.method(globalThis, "fetch", (url: string) => {
+    asked.push(new URL(url));
+    return Promise.resolve(Response.json({ ...real, itineraries: [...real.itineraries, real.itineraries[0]] }));
+  });
+  const page = await plan("32.08,34.79", "31.78,35.2", null, false, "LATER|1798716600");
+  assert.equal(asked[0].searchParams.get("pageCursor"), "LATER|1798716600");
+  assert.equal(page.trips.length, real.itineraries.length);
+  assert.deepEqual([page.earlier, page.later], [real.previousPageCursor, real.nextPageCursor]);
 });

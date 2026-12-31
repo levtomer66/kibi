@@ -111,14 +111,19 @@ Keep the calculation in a pure function with unit tests: early, late, passed, no
 
 ## Phase 4: Everyday comfort
 
-1. Favourite lines, shown at a favourite stop.
-2. Reorder and remove favourites; edit home and work.
-3. Sort trips by fastest, fewest transfers or least walking.
-4. "Earlier" and "later" trips, using the MOTIS page cursors.
-5. Share a trip as a link.
-6. Offline: open the app and favourites without a connection, and say clearly that times are missing.
+1. (Done) Favourite lines, shown at a favourite stop.
+2. (Done) Reorder and remove favourites; edit home and work.
+3. (Done) Sort trips by fastest, fewest transfers or least walking.
+4. (Done) "Earlier" and "later" trips, using the MOTIS page cursors.
+5. (Done) Share a trip as a link.
+6. (Done) Offline: open the app and favourites without a connection, and say clearly that times are missing.
 7. (Done, not yet tried on a phone) Dark mode, including a dark map style.
-8. Accessibility: screen reader labels, keyboard use, large text, contrast.
+8. (Done) Accessibility: screen reader labels, keyboard use, large text, contrast.
+
+**Status:** built on 2026-12-31, before the rest of Phase 3, which waits for a
+decision on late bus positions. Tested in a browser with the mock and on real
+data. Still to do: try each item on a real iPhone and a real Android phone. The
+automatic accessibility check does not replace trying a screen reader.
 
 **Done when:** each item works on a real iPhone and a real Android phone.
 

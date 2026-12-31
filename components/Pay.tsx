@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 import type { Saved } from "@/lib/client";
 
 // Fares can only be charged by apps that the Ministry of Transport approved, so
@@ -10,6 +11,10 @@ const APPS = [
 ];
 
 export default function Pay({ saved, save, close }: { saved: Saved; save: (s: Partial<Saved>) => void; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  // showModal keeps the focus inside, closes on Escape and gives the focus back afterwards.
+  useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
+  const shut = () => dialog.current?.close();
   const open = (app: (typeof APPS)[number]) => {
     save({ payApp: app.id });
     const store = `https://play.google.com/store/apps/details?id=${app.android}`;
@@ -19,13 +24,13 @@ export default function Pay({ saved, save, close }: { saved: Saved; save: (s: Pa
   };
   const apps = [...APPS].sort((a, b) => Number(b.id === saved.payApp) - Number(a.id === saved.payApp));
   return (
-    <div className="shade" onClick={close}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="pay-title" onClick={(e) => e.stopPropagation()}>
+    <dialog ref={dialog} className="dialog" aria-labelledby="pay-title" onClose={close} onClick={(e) => { if (e.target === e.currentTarget) shut(); }}>
+      <div className="inner">
         <h2 id="pay-title">תשלום על הנסיעה</h2>
         <p>פותחים את אפליקציית התשלום וסורקים בה את הקוד שבאוטובוס.</p>
         {apps.map((a) => <button key={a.id} className={a.id === saved.payApp ? "primary" : "secondary"} onClick={() => open(a)}>{a.name}</button>)}
-        <button className="plain" onClick={close}>סגירה</button>
+        <button className="plain" onClick={shut}>סגירה</button>
       </div>
-    </div>
+    </dialog>
   );
 }

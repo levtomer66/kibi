@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 
 const MOCK = process.env.MOCK_URL!;
@@ -72,21 +73,21 @@ test("the map shows 5 vehicles and says how old they are", async ({ page }) => {
 test("a stop opens, its line shows 2 buses, and the saved stop survives a reload", async ({ page }) => {
   await page.goto("/");
   await openStop(page);
-  await expect(page.locator(".board button")).toHaveCount(4);
+  await expect(page.locator(".board .dep")).toHaveCount(4);
   await expect(page.locator(".board li", { hasText: "בת ים" })).toContainText("בוטל");
   await noOverflow(page);
 
   await button(page, "☆ שמירה").click();
   await expect(button(page, "★ שמורה")).toBeVisible();
 
-  await page.locator(".board button").first().click();
+  await page.locator(".board .dep").first().click();
   await expect(button(page, "במפה: רק קו 5 (2)")).toBeVisible();
   await expect(buses(page)).toHaveCount(2);
   await noOverflow(page);
 
   await page.reload();
-  await expect(page.locator(".rows li")).toHaveCount(1);
-  await page.locator(".rows button", { hasText: STOP.name }).click();
+  await expect(page.locator(".favs li")).toHaveCount(1);
+  await page.locator(".favs button", { hasText: STOP.name }).click();
   await expect(page.getByRole("heading", { level: 1, name: STOP.name })).toBeVisible();
 });
 
@@ -98,7 +99,7 @@ test("a search gives 2 results, a trip opens, and the saved home survives a relo
   await expect(page.locator(".trips button")).toHaveCount(2);
   await noOverflow(page);
 
-  await page.locator(".trips button").first().click();
+  await page.locator(".trips button", { hasText: "1:11" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "1:11 שע׳" })).toBeVisible();
   await expect(page.locator(".steps > li")).toHaveCount(4);   // walk, bus, walk, arrival
   await expect(page.locator(".steps")).toContainText("480");
@@ -149,8 +150,170 @@ test("an outage while planning or at a stop is explained", async ({ page, reques
   await expect(page.getByText("תכנון הנסיעה לא זמין כרגע. כדאי לנסות שוב בעוד רגע.")).toBeVisible();
 
   await button(page, "חזרה").click();
-  await page.locator(".rows button", { hasText: STOP.name }).click();
+  await page.locator(".favs button", { hasText: STOP.name }).click();
   await expect(page.getByText("זמני התחנה לא זמינים כרגע. מנסים שוב כל חצי דקה.")).toBeVisible();
+});
+
+/** Everything except the map itself, which is a picture. The panel offers the same stops as a list. */
+async function accessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).exclude(".map").analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+}
+
+test("a favourite line shows its next times at home, and can be removed", async ({ page }) => {
+  await page.goto("/");
+  await openStop(page);
+  await button(page, "מועדפים: קו 5").click();
+  await expect(button(page, "★ שמורה")).toBeVisible();   // its stop is saved with it
+  await button(page, "חזרה").click();
+  await expect(page.locator(".favline")).toHaveCount(1);
+  await expect(page.locator(".favline")).toContainText("לפי הלוח");
+  await expect(page.locator(".favline")).toContainText(/\d דק׳/);
+  await noOverflow(page); await accessible(page);
+
+  await button(page, "עריכה").click();
+  await accessible(page);
+  await button(page, "הסרה: קו 5").click();
+  await button(page, "חזרה").click();
+  await expect(page.locator(".favs li")).toHaveCount(1);
+  await expect(page.locator(".favline")).toHaveCount(0);
+});
+
+test("one line with two destinations gives two favourites", async ({ page }) => {
+  await page.route("**/api/departures?*", async (route) => {
+    const board = await (await route.fetch()).json();
+    await route.fulfill({ json: [board[0], { ...board[0], id: "other", headsign: "בת ים" }] });
+  });
+  await page.goto("/");
+  await openStop(page);
+  await button(page, "מועדפים: קו 5 לכיוון בת ים").click();
+  await expect(page.locator(".star[aria-pressed=true]")).toHaveCount(1);
+  await button(page, "חזרה").click();
+  await expect(page.locator(".favline")).toHaveCount(1);
+  await expect(page.locator(".favline")).toContainText("בת ים");
+  await expect(page.locator(".favline .time")).toHaveText(/^\d דק׳לפי הלוח$/);   // one time, not both
+});
+
+test("favourites can be reordered and removed, and home can be set and cleared", async ({ page }) => {
+  await page.addInitScript(() => {
+    const stop = (n: number) => ({ id: `s${n}`, name: `תחנה ${n}`, code: `${n}`, lat: 32.07, lon: 34.77 });
+    // Saved by the first version, which had no lines.
+    if (!localStorage.getItem("kibi:v1")) localStorage.setItem("kibi:v1", JSON.stringify({ stops: [stop(1), stop(2), stop(3)] }));
+  });
+  await page.goto("/");
+  const names = page.locator(".editing .to strong");
+  await button(page, "עריכה").click();
+  await button(page, "העברת תחנה 3 למעלה").click();
+  await expect(names).toHaveText(["תחנה 1", "תחנה 3", "תחנה 2"]);
+  await expect(button(page, "העברת תחנה 3 למעלה")).toBeFocused();
+  await button(page, "העברת תחנה 3 למעלה").click();
+  await expect(button(page, "העברת תחנה 3 למטה")).toBeFocused();
+  await button(page, "הסרה: תחנה 1").click();
+  await expect(names).toHaveText(["תחנה 3", "תחנה 2"]);
+  await page.getByLabel("הבית", { exact: true }).fill("תחנה מרכזית");
+  await page.locator(".found button").first().click();
+  await noOverflow(page);
+
+  await page.reload();
+  await expect(page.locator(".favs strong")).toHaveText(["תחנה 3", "תחנה 2"]);
+  await expect(page.locator(".chip").first()).toContainText("תחנה מרכזית ירושלים");
+  await button(page, "עריכה").click();
+  await button(page, "ניקוי הבית").click();
+  await button(page, "חזרה").click();
+  await expect(page.locator(".chip").first()).toContainText("הוספת כתובת");
+});
+
+test("trips can be sorted, and earlier and later ones added", async ({ page }) => {
+  await page.goto("/");
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  const times = page.locator(".trips .line1 strong");
+  await expect(times).toHaveText(["57 דק׳", "1:11 שע׳"]);
+  await button(page, "החלפות").first().click();
+  await expect(times).toHaveText(["1:11 שע׳", "57 דק׳"]);
+  await button(page, "שעה").click();
+  await button(page, "מוקדם יותר").click();
+  await expect(times).toHaveText(["1:00 שע׳", "57 דק׳", "1:11 שע׳"]);
+  await button(page, "מאוחר יותר").click();
+  await expect(times).toHaveText(["1:00 שע׳", "57 דק׳", "1:11 שע׳", "1:00 שע׳"]);
+  await expect(button(page, "מאוחר יותר")).toBeHidden();   // the mock has no more
+  await noOverflow(page); await accessible(page);
+});
+
+test("a shared trip opens as a filled in search, without searching by itself", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: (d: ShareData) => { (window as unknown as { sent: ShareData }).sent = d; return Promise.resolve(); } }));
+  const searches: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/api/plan")) searches.push(r.url()); });
+  await page.goto("/");
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  await page.locator(".trips button", { hasText: "1:11" }).click();
+  await button(page, "שיתוף").click();
+  await accessible(page);
+  const sent = await page.evaluate(() => (window as unknown as { sent: ShareData }).sent);
+  expect(sent.text).toContain("אוטובוס 480");
+  expect(searches).toHaveLength(1);
+
+  await page.goto("about:blank");
+  await page.goto(sent.url!);
+  await expect(page.getByLabel("לאן", { exact: true })).toHaveValue("תחנה מרכזית ירושלים");
+  await expect(page.getByLabel("מאיפה", { exact: true })).toHaveValue("נקודת המוצא");
+  await expect(button(page, "הצגת מסלולים")).toBeEnabled();
+  expect(new URL(page.url()).hash).toBe("");
+  expect(searches).toHaveLength(1);
+});
+
+test("without a connection the app and the favourites open, and say that times are missing", async ({ page, context }) => {
+  await page.goto("/");
+  await openStop(page);
+  await button(page, "מועדפים: קו 5").click();
+  // Wait until the worker has kept the page and the files of the map.
+  await expect.poll(() => page.evaluate(async () => {
+    const c = await caches.open("kibi-app-1");
+    const kept = (await c.keys()).map((r) => r.url);
+    return performance.getEntriesByType("resource").map((r) => r.name).filter((n) => n.includes("/_next/static/") && !kept.includes(n)).length + (kept.length ? 0 : 1);
+  })).toBe(0);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("status").first()).toContainText("אין חיבור לרשת");
+  await expect(page.locator(".favline")).toContainText("אין זמנים כרגע");
+  await page.locator(".favs button").click();
+  await expect(page.getByText("אין חיבור לרשת, ולכן אין זמנים.")).toBeVisible();
+  await accessible(page);
+  await context.setOffline(false);
+  await expect(page.locator(".board .dep")).toHaveCount(4);
+  await expect(page.getByRole("status").first()).not.toContainText("אין חיבור לרשת");
+});
+
+test("the panel works with the keyboard, with large text and in the dark", async ({ page }) => {
+  await page.goto("/");
+  await expect(buses(page)).toHaveCount(5);
+  await button(page, "תשלום").focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "תשלום על הנסיעה" });
+  await expect(dialog).toBeVisible();
+  await accessible(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(button(page, "תשלום")).toBeFocused();
+
+  await page.locator(".nearby summary").focus();
+  await page.keyboard.press("Enter");
+  await page.locator(".nearby button").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".board .dep")).toHaveCount(4);
+  await expect(page.locator("h1")).toBeFocused();
+
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  await noOverflow(page);
+  await button(page, "חזרה").click();
+  await noOverflow(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await accessible(page);
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  await expect(page.locator(".trips button")).toHaveCount(2);
+  await noOverflow(page); await accessible(page);
 });
 
 test("every source on the status page works", async ({ page }) => {

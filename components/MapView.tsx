@@ -75,7 +75,7 @@ export default function MapView(props: Props) {
     const themed = (isDark: boolean): maplibre.TransformStyleFunction => (_, next) => prepare(next, shapes.current, isDark && !fixedStyle);
     const m = new maplibre.Map({
       container: holder.current!, style: styleUrl(dark.matches), transformStyle: themed(dark.matches), center: [34.7818, 32.0753], zoom: 14.5,
-      minZoom: 6, attributionControl: false /* credits are shown by the page */, dragRotate: false, pitchWithRotate: false,
+      minZoom: 6, locale: { "Map.Title": "מפה" }, attributionControl: false /* credits are shown by the page */, dragRotate: false, pitchWithRotate: false,
     });
     map.current = m;
     m.touchZoomRotate.disableRotation();
@@ -101,7 +101,10 @@ export default function MapView(props: Props) {
     m.on("moveend", report);
     const follow = () => { if (!fixedStyle) m.setStyle(styleUrl(dark.matches), { transformStyle: themed(dark.matches) }); };
     dark.addEventListener("change", follow);
-    return () => { dark.removeEventListener("change", follow); m.remove(); map.current = null; markers.current.clear(); meMarker.current = null; };
+    // Without a connection the background never arrived, so ask for it again.
+    const retry = () => { if (!m.isStyleLoaded()) m.setStyle(styleUrl(dark.matches), { transformStyle: themed(dark.matches) }); };
+    window.addEventListener("online", retry);
+    return () => { window.removeEventListener("online", retry); dark.removeEventListener("change", follow); m.remove(); map.current = null; markers.current.clear(); meMarker.current = null; };
   }, []);
 
   /** Kept in `shapes` too, so that a style loaded later starts with the same stops and route. */

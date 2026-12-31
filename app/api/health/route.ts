@@ -30,7 +30,7 @@ export async function GET() {
       return `${s.length} תחנות, ${d.length} יציאות מ${s[0].name}`;
     }),
     check("תכנון נסיעה תל אביב – ירושלים", async () => {
-      const t = await plan("32.0840,34.7980", "31.7885,35.2030", null, false);
+      const { trips: t } = await plan("32.0840,34.7980", "31.7885,35.2030", null, false);
       return need(t.length, `${t.length} מסלולים, הראשון ${t[0]?.minutes} דק׳`);
     }),
     check("מיקום אוטובוסים", async () => {

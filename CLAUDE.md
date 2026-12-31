@@ -55,4 +55,8 @@ Run the app by hand against the mock instead of the real services:
 - Transitous answers 429 to a burst of about 8 searches. Send test requests one at a time.
 - `tests/fixtures/` holds trimmed real responses. Keep the mock's shapes the same as theirs.
 - The ministry writes destinations as `city_station`; `tidy()` cleans them.
+- One line can leave a stop for two destinations. `lineKey()` in `lib/client.ts` keeps them apart.
+- `public/sw.js` lets the app open offline, in production builds only. It must never keep `/api` answers: old times mislead.
+- A shared trip travels after the `#` of the link, so that places never reach a server log.
+- The map is last in the page, so that the keyboard reaches the panel first. `z-index` draws it behind.
 - Vercel Hobby functions stop after 300 seconds and cron jobs run at most once a day.

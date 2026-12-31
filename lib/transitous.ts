@@ -1,6 +1,6 @@
 import { getJson, inIsrael, UpstreamError, type Box } from "./http";
 import { decode } from "./polyline";
-import type { Departure, Leg, LegStop, Place, Stop, Trip, TripDetails, TripStop } from "./types";
+import type { Departure, Leg, LegStop, Place, Stop, Trip, TripDetails, TripPage, TripStop } from "./types";
 
 // Trip planning, stops, timetables and address search. To move to our own MOTIS
 // server later, point TRANSITOUS_URL at it: the API is the same.
@@ -88,14 +88,17 @@ export async function departures(stopId: string): Promise<Departure[]> {
   });
 }
 
-export async function plan(from: string, to: string, time: string | null, arriveBy: boolean): Promise<Trip[]> {
+export async function plan(from: string, to: string, time: string | null, arriveBy: boolean, cursor?: string): Promise<TripPage> {
   const params: Record<string, string> = { fromPlace: from, toPlace: to, numItineraries: "5", maxDirectTime: "2400", language: "he" };
   if (time) params.time = time;
   if (arriveBy) params.arriveBy = "true";
+  if (cursor) params.pageCursor = cursor;
   type RawTrip = { duration: number; startTime: string; endTime: string; transfers: number; legs: RawLeg[] };
-  const raw = await call<{ itineraries: RawTrip[]; direct: RawTrip[] }>("plan", ["v6", "v5"], params);
-  return [...raw.direct, ...raw.itineraries].map((t, i) => ({
-    id: `${i}-${t.startTime}`, start: t.startTime, end: t.endTime, minutes: Math.round(t.duration / 60), transfers: t.transfers,
+  const raw = await call<{ itineraries: RawTrip[]; direct: RawTrip[]; previousPageCursor?: string; nextPageCursor?: string }>("plan", ["v6", "v5"], params);
+  // Walking all the way is possible at any time, so it belongs to the first page only.
+  const found = cursor ? raw.itineraries : [...raw.direct, ...raw.itineraries];
+  const trips = found.map((t): Trip => ({
+    id: [t.startTime, t.endTime, ...t.legs.map((l) => line(l) || l.mode)].join("|"), start: t.startTime, end: t.endTime, minutes: Math.round(t.duration / 60), transfers: t.transfers,
     legs: t.legs.map((l): Leg => ({
       mode: l.mode, line: line(l), headsign: headsign(l), agency: l.agencyName ?? "",
       start: l.startTime, end: l.endTime, minutes: Math.max(1, Math.round(l.duration / 60)), meters: l.distance,
@@ -104,6 +107,7 @@ export async function plan(from: string, to: string, time: string | null, arrive
       path: decode(l.legGeometry.points, l.legGeometry.precision),
     })),
   }));
+  return { trips: [...new Map(trips.map((t) => [t.id, t])).values()], earlier: raw.previousPageCursor || undefined, later: raw.nextPageCursor || undefined };
 }
 
 // A trip id names one run on one day, and only timetable times are kept, so an

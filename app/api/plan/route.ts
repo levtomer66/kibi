@@ -12,7 +12,9 @@ export async function GET(req: Request) {
   if (!from || !to) return bad("from and to must be points in Israel");
   const raw = q.get("time");
   if (raw && Number.isNaN(Date.parse(raw))) return bad("time is not valid");
+  const cursor = q.get("cursor") ?? undefined;
+  if (cursor && !/^(EARLIER|LATER)\|\d{1,12}$/.test(cursor)) return bad("cursor is not valid");
   try {
-    return ok(await plan(from, to, raw ? new Date(raw).toISOString() : null, q.get("arriveBy") === "1"), 60);
+    return ok(await plan(from, to, raw ? new Date(raw).toISOString() : null, q.get("arriveBy") === "1", cursor), 60);
   } catch (e) { return fail(e); }
 }

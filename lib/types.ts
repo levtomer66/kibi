@@ -17,6 +17,8 @@ export type Leg = {
   realTime: boolean; cancelled: boolean; from: LegStop; to: LegStop;
   stops: number; lineRef?: string; path: [number, number][];
 };
+/** `earlier` and `later` ask Transitous for the trips before and after these. */
+export type TripPage = { trips: Trip[]; earlier?: string; later?: string };
 export type Trip = { id: string; start: string; end: string; minutes: number; transfers: number; legs: Leg[] };
 /** One run of a line from its first stop to its last, with timetable times only. */
 export type TripStop = LegStop & { id?: string; arrival?: string; departure?: string };

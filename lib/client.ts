@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Place, Stop } from "./types";
+import type { Departure, Place, Stop } from "./types";
 
 export async function api<T>(path: string, params: Record<string, string | number>, signal?: AbortSignal): Promise<T> {
   const q = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
@@ -9,14 +9,19 @@ export async function api<T>(path: string, params: Record<string, string | numbe
   return res.json();
 }
 
-export type Saved = { home?: Place; work?: Place; stops: Stop[]; payApp?: string };
+/** A line that the rider follows at one saved stop. */
+export type FavLine = { stopId: string; line: string; headsign: string; mode: string };
+export type Saved = { home?: Place; work?: Place; stops: Stop[]; lines: FavLine[]; payApp?: string };
+/** Known by number and destination: one line can leave a stop for two places, and can have several route ids. Trains have no number. */
+export const lineKey = (l: Pick<Departure, "line" | "headsign" | "mode">) => `${kind(l.mode)}:${l.line}:${l.headsign}`;
+const none: Saved = { stops: [], lines: [] };
 const KEY = "kibi:v1";
 
 /** Favourites live only on this phone. */
 export function useSaved() {
-  const [saved, setSaved] = useState<Saved>({ stops: [] });
+  const [saved, setSaved] = useState<Saved>(none);
   useEffect(() => {
-    try { const raw = localStorage.getItem(KEY); if (raw) setSaved({ stops: [], ...JSON.parse(raw) }); } catch {}
+    try { const raw = localStorage.getItem(KEY); if (raw) setSaved({ ...none, ...JSON.parse(raw) }); } catch {}
   }, []);
   const save = (change: Partial<Saved>) => setSaved((old) => {
     const next = { ...old, ...change };
@@ -24,6 +29,18 @@ export function useSaved() {
     return next;
   });
   return [saved, save] as const;
+}
+
+/** False when the phone knows that it has no connection. */
+export function useOnline() {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const check = () => setOnline(navigator.onLine);
+    check();
+    window.addEventListener("online", check); window.addEventListener("offline", check);
+    return () => { window.removeEventListener("online", check); window.removeEventListener("offline", check); };
+  }, []);
+  return online;
 }
 
 export const clock = (iso: string) =>

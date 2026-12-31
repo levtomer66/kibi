@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+export { inIsrael } from "./geo";
+
 export class UpstreamError extends Error {
   constructor(public source: string, public status: number, message: string) { super(message); }
 }
@@ -34,8 +36,6 @@ export function num(v: string | null): number | null {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
-
-export const inIsrael = (lat: number, lon: number) => lat > 29.3 && lat < 33.6 && lon > 34 && lon < 36;
 
 export type Box = { south: number; west: number; north: number; east: number };
 
