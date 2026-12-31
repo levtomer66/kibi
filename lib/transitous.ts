@@ -1,7 +1,7 @@
 import { RULER } from "./timeline";
 import { getJson, inIsrael, UpstreamError, type Box } from "./http";
 import { decode } from "./polyline";
-import type { Departure, Leg, LegStop, Place, Stop, Trip, TripDetails, TripPage, TripStop } from "./types";
+import type { Departure, StopTime, Leg, LegStop, Place, Stop, Trip, TripDetails, TripPage, TripStop } from "./types";
 
 // Trip planning, stops, timetables and address search. To move to our own MOTIS
 // server later, point TRANSITOUS_URL at it: the API is the same.
@@ -77,8 +77,12 @@ export async function stopsIn(b: Box): Promise<Stop[]> {
 
 /** At least 25, and at a busy stop everything that the ruler covers. The 5 minutes more are for answers that are kept a while. */
 export async function departures(stopId: string): Promise<Departure[]> {
+  return (await stopTimes(stopId, { n: "25", window: String((RULER + 5) * 60) })).map(({ at: _, ...d }) => d);
+}
+
+export async function stopTimes(stopId: string, params: Record<string, string>): Promise<StopTime[]> {
   const raw = await call<{ stopTimes: (RawRide & { place: RawPlace; tripCancelled?: boolean })[] }>(
-    "stoptimes", ["v6", "v5"], { stopId, n: "25", window: String((RULER + 5) * 60), language: "he" });
+    "stoptimes", ["v6", "v5"], { stopId, ...params, language: "he" });
   return raw.stopTimes.flatMap((s, i) => {
     const time = s.place.departure ?? s.place.arrival;
     if (!time) return [];
@@ -86,6 +90,7 @@ export async function departures(stopId: string): Promise<Departure[]> {
       id: `${s.tripId ?? i}-${time}`, line: line(s), headsign: headsign(s), agency: s.agencyName ?? "", mode: s.mode,
       time, scheduled: s.place.scheduledDeparture ?? time, realTime: s.realTime,
       cancelled: !!(s.cancelled || s.tripCancelled), lineRef: lineRef(s.routeId), tripId: s.tripId,
+      at: { id: s.place.stopId, lat: s.place.lat, lon: s.place.lon },
     }];
   });
 }

@@ -109,7 +109,10 @@ Keep the calculation in a pure function with unit tests: early, late, passed, no
 
 **Then decide with the owner** whether it is good enough or whether to apply for the ministry feed.
 
-**Decided on 2026-12-31:** ask the ministry first. Do not show estimates from
+**Changed on 2026-12-31:** the owner asked for estimates after all. They are shown as a range
+and measured in `docs/estimates.md`. The ministry's feed is still the better source.
+
+**Decided earlier on 2026-12-31:** ask the ministry first. Do not show estimates from
 Open Bus positions, which are 8 to 14 minutes old. What the ministry's documents say:
 
 - One registration by form to ptsupport@mot.gov.il covers SIRI SM 2.8 and the special notices.

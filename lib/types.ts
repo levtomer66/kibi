@@ -3,7 +3,11 @@ export type Stop = { id: string; name: string; code?: string; lat: number; lon: 
 export type Departure = {
   id: string; line: string; headsign: string; agency: string; mode: string;
   time: string; scheduled: string; realTime: boolean; cancelled: boolean; lineRef?: string; tripId?: string;
+  /** Our own estimate from where the bus was. `time` is then the earliest likely time and `latest` the end of the range. */
+  estimate?: { from: string; latest: string } | { passed: true };
 };
+/** A departure with the exact stop it leaves from: one search can cover both sides of a street. */
+export type StopTime = Departure & { at: { id?: string; lat: number; lon: number } };
 export type Vehicle = {
   id: string; lat: number; lon: number; bearing: number | null; lineRef: string; mode: string;
   line: string; destination: string; agency: string; recordedAt: string;

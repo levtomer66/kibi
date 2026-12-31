@@ -56,7 +56,7 @@ async function openStop(page: Page) {
 }
 
 async function pickDestination(page: Page) {
-  await button(page, "לאן נוסעים?").click();
+  await button(page, "נו, לאן?").click();
   await page.getByLabel("לאן", { exact: true }).fill("תחנה מרכזית");
   await expect(page.locator(".found button")).toHaveCount(2);
   await noOverflow(page);
@@ -130,7 +130,7 @@ test("an outage shows a clear notice everywhere", async ({ page, request }) => {
   await expect(buses(page)).toHaveCount(0);
   await noOverflow(page);
 
-  await button(page, "לאן נוסעים?").click();
+  await button(page, "נו, לאן?").click();
   await page.getByLabel("לאן", { exact: true }).fill("תחנה מרכזית");
   await expect(page.locator(".found")).toHaveText("החיפוש לא זמין כרגע. כדאי לנסות שוב.");
 
@@ -491,7 +491,7 @@ test("a reminder to leave is set, shown as a notification, and cancelled", async
   await button(page, "ביטול התזכורת").click();
   await expect(page.locator(".getoff")).toHaveCount(0);
   await page.reload();
-  await expect(button(page, "לאן נוסעים?")).toBeVisible();
+  await expect(button(page, "נו, לאן?")).toBeVisible();
   await expect(page.locator(".getoff")).toHaveCount(0);
 });
 
@@ -571,4 +571,51 @@ test.describe("on a computer, without location", () => {
     await expect(buses(page)).toHaveCount(5);
     await noOverflow(page);
   });
+});
+
+test("the search starts from the rider's location, and the button types places", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".where .typed")).toHaveText("דיזנגוף", { timeout: 5000 });
+  await expect(page.locator(".where .typed")).toHaveText("עבודה", { timeout: 8000 });
+  await button(page, "נו, לאן?").click();
+  const from = page.getByLabel("מאיפה", { exact: true });
+  await expect(from).toHaveValue("המיקום שלי");
+  await expect(button(page, "ניקוי מאיפה")).toHaveCount(0);
+  // Emptying the field is not a choice, so the location comes back.
+  await from.fill(""); await from.blur();
+  await expect(from).toHaveValue("המיקום שלי");
+  await from.fill("תחנה מרכזית");
+  await page.locator(".found button").first().click();
+  await expect(from).toHaveValue("תחנה מרכזית ירושלים");
+  await button(page, "ניקוי מאיפה").click();
+  await expect(from).toHaveValue("המיקום שלי");
+  await noOverflow(page); await accessible(page);
+});
+
+test("without a location the start is empty, and has to be chosen", async ({ page, context }) => {
+  await context.clearPermissions();
+  await page.goto("/");
+  await button(page, "נו, לאן?").click();
+  await expect(page.getByLabel("מאיפה", { exact: true })).toHaveValue("");
+});
+
+test("estimated times are shown as a range, with their own label", async ({ page }) => {
+  const inMinutes = (m: number) => new Date(Date.now() + m * 60000).toISOString();
+  await page.route("**/api/estimates?*", async (route) => {
+    const stop = new URL(route.request().url()).searchParams.get("stop")!;
+    const [five] = await (await page.request.get(`/api/departures?stop=${stop}`)).json();
+    await route.fulfill({ json: [{ ...five, time: inMinutes(6), estimate: { from: inMinutes(-9), latest: inMinutes(13) } },
+      { ...five, id: "late", tripId: "late", line: "62", scheduled: inMinutes(-8), time: inMinutes(0), estimate: { from: inMinutes(-9), latest: inMinutes(4) } }] });
+  });
+  await page.goto("/");
+  await openStop(page);
+  await expect(page.locator(".board li.guess")).toHaveCount(2);
+  await expect(page.locator(".board li").first()).toContainText(/62.*הערכה, בלוח.*עד 4 דק׳/);
+  await expect(page.locator(".board li.guess").nth(1)).toContainText(/6–13 דק׳/);
+  await noOverflow(page); await accessible(page);
+  await button(page, "שמירה").click();
+  await button(page, "חזרה").click();
+  await expect(page.locator(".ruler b.guess")).toHaveCount(2);
+  await expect(page.locator(".favs .key")).toContainText("מקווקו: הערכה");
+  await noOverflow(page); await accessible(page);
 });

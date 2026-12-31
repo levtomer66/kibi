@@ -43,8 +43,8 @@ export type UnclearReason =
   | "overdue";           // it should have come by now, but no position shows that it did
 
 export type Estimate =
-  /** `delaySeconds` is negative when the bus is early. `arrival` can be up to a minute ago. */
-  | { status: "estimate"; arrival: string; scheduled: string; delaySeconds: number; ageSeconds: number }
+  /** The bus comes between `arrival` and `latest`. `delaySeconds` is negative when it is early. `arrival` can be over already, `latest` by a minute at most. */
+  | { status: "estimate"; arrival: string; latest: string; scheduled: string; delaySeconds: number; ageSeconds: number }
   | { status: "passed" }
   /** `overdueSeconds`: how long after its start time the bus was still at the first stop. */
   | { status: "not-started"; overdueSeconds: number }
@@ -74,7 +74,7 @@ export function stopIndex(trip: Pick<TripDetails, "stops">, stopId: string, sche
 
 /**
  * Estimates when a bus reaches a stop: the timetable time there, plus the delay
- * that the bus had when its position was recorded.
+ * that the bus had when its position was recorded. It rarely comes before that, but often later.
  *
  * `vehicle` must already be matched to the trip, with matchVehicle(). `stop` is
  * an index in `trip.stops`, because a trip can visit a stop twice. Every status
@@ -123,11 +123,23 @@ export function estimateArrival(
   if (chosen.length > 1 && spread(chosen) > SAME_DELAY) return unclear("several-places");
   if (scheduled === undefined || delay === undefined) return unclear("no-timetable");
   const arrival = scheduled + delay;
-  if (arrival < Number(now) - GRACE) return unclear("overdue");
+  const latest = arrival + Math.max(0, arrival - recorded) * (slowest(recorded - start, delay) - 1);
+  if (latest < Number(now) - GRACE) return unclear("overdue");
   return {
     status: "estimate", arrival: new Date(arrival).toISOString(), scheduled: new Date(scheduled).toISOString(),
-    delaySeconds: Math.round(delay / 1000), ageSeconds,
+    delaySeconds: Math.round(delay / 1000), ageSeconds, latest: new Date(latest).toISOString(),
   };
+}
+
+/**
+ * A late bus usually falls further behind. This says how many times longer than
+ * planned the rest of the way can take: as slow as the bus went until now, and a
+ * quarter more. At the start of the way, where little is known, the usual pace of
+ * all buses counts as well. Measured in docs/estimates.md.
+ */
+function slowest(driven: number, delay: number): number {
+  const usual = 8 * MINUTE, planned = Math.max(MINUTE, driven - delay);
+  return Math.min(3, Math.max(1, (driven + usual * 1.4) / (planned + usual))) * 1.25;
 }
 
 type Place = { along: number; delay?: number };

@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { Place } from "@/lib/types";
 
-type Props = { label: string; value: Place | null; placeholder: string; near: { lat: number; lon: number }; autoFocus?: boolean; onPick: (p: Place | null) => void };
+/** `fallback` is the place that counts when none is chosen, such as the rider's location. */
+type Props = { label: string; value: Place | null; fallback?: string; placeholder: string; near: { lat: number; lon: number }; autoFocus?: boolean; onPick: (p: Place | null) => void };
 
-export default function SearchField({ label, value, placeholder, near, autoFocus, onPick }: Props) {
+export default function SearchField({ label, value, fallback, placeholder, near, autoFocus, onPick }: Props) {
   const [text, setText] = useState<string | null>(null);   // null = not being edited
   const [found, setFound] = useState<Place[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,7 +30,7 @@ export default function SearchField({ label, value, placeholder, near, autoFocus
     <div className="field">
       <label><span>{label}</span>
         <input ref={input} type="search" enterKeyHint="search" autoComplete="off" autoFocus={autoFocus} placeholder={placeholder}
-          value={text ?? value?.name ?? ""} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)}
+          value={text ?? value?.name ?? fallback ?? ""} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} onBlur={() => { if (!query) setText(null); }}
           onKeyDown={(e) => { if (e.key === "Enter" && found?.[0]) pick(found[0]); if (e.key === "Escape") setText(null); }} />
       </label>
       {(value || query) && <button className="clear" aria-label={`ניקוי ${label}`} onClick={() => pick(null)}>✕</button>}

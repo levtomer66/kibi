@@ -60,6 +60,8 @@ Run the app by hand against the mock instead of the real services:
 - Open Bus holds rows dated years ahead (up to 2037). Always send `recorded_at_time_to`.
 - Open Bus also reports trains and light rail. Trains have the line name `"NaN"`.
 - On trains, Transitous puts the train number in `headsign` and the whole route in `displayName`. Use `tripTo.name`.
+- Estimated times (`lib/arrivals.ts`, `lib/estimate.ts`) are always a range and are called "הערכה", never real time. `docs/estimates.md` says how good they are: measure again before changing the numbers.
+- MOTIS trip ids begin with the first departure in Israel time, `20261231_17:20_`. A stop search can return the stop across the street, so use `at.id`.
 - Transitous `stoptimes` with `n` alone covers under 20 minutes at a busy stop. Send `window` too: it returns whichever is more.
 - Transitous answers 429 to a burst of about 8 searches. Send test requests one at a time.
 - `tests/fixtures/` holds trimmed real responses. Keep the mock's shapes the same as theirs.

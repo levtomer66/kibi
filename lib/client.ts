@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { withEstimates } from "./merge";
+export { withEstimates };
 import type { Departure, Place, Stop } from "./types";
 
 export async function api<T>(path: string, params: Record<string, string | number>, signal?: AbortSignal): Promise<T> {
@@ -34,6 +36,26 @@ export function useSaved() {
   return [saved, save] as const;
 }
 
+/** Our estimates for these stops. They come after the timetable, and a failure only means that there are none. */
+export function useEstimates(stopIds: string) {
+  const [found, setFound] = useState<Record<string, Departure[]>>({});
+  useEffect(() => {
+    setFound({});
+    if (!stopIds) return;
+    const c = new AbortController();
+    const load = () => {
+      if (document.hidden) return;
+      for (const id of stopIds.split("\n")) api<Departure[]>("estimates", { stop: id }, c.signal).catch(() => [])
+        .then((e) => { if (!c.signal.aborted) setFound((old) => ({ ...old, [id]: e })); });
+    };
+    load();
+    const t = setInterval(load, 30000);
+    document.addEventListener("visibilitychange", load);
+    return () => { c.abort(); clearInterval(t); document.removeEventListener("visibilitychange", load); };
+  }, [stopIds]);
+  return found;
+}
+
 /** False when the phone knows that it has no connection. */
 export function useOnline() {
   const [online, setOnline] = useState(true);
@@ -64,7 +86,15 @@ export function typicalAge(times: string[]): number | null {
 }
 
 /** Real time, or only planned. Every time on the screen says which. */
-export const source = (d: Departure) => (d.realTime ? "זמן אמת" : "לפי הלוח");
+export const source = (d: Departure) => (passed(d) ? "כנראה כבר עבר" : d.estimate ? `הערכה, בלוח ${clock(d.scheduled)}` : d.realTime ? "זמן אמת" : "לפי הלוח");
+export const passed = (d: Departure) => !!d.estimate && "passed" in d.estimate;
+/** Minutes to wait in words. An estimate is a range, because one number would promise too much. */
+export function wait(d: Departure): string {
+  const m = minutesUntil(d.time), last = d.estimate && "latest" in d.estimate ? minutesUntil(d.estimate.latest) : m;
+  if (last <= Math.max(1, m)) return m <= 0 ? "עכשיו" : `${d.estimate ? "כ־" : ""}${duration(m)}`;
+  if (m <= 0) return `עד ${duration(last)}`;
+  return last < 60 ? `${m}–${last} דק׳` : `מעל ${duration(m)}`;
+}
 
 export type Kind = "walk" | "bus" | "rail" | "tram" | "other";
 export function kind(mode: string): Kind {

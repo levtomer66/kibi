@@ -11,10 +11,11 @@ import Remind, { ReminderSet } from "@/components/Remind";
 import RideLog, { useRides } from "@/components/RideLog";
 import SearchField from "@/components/SearchField";
 import Skeleton from "@/components/Skeleton";
+import Typed from "@/components/Typed";
 import TripBar, { AxisTimes } from "@/components/TripBar";
 import { GlideIndicator, pulse, reflow, SwapIcon, toast } from "@/components/ux";
 import { isNow } from "@/lib/alight";
-import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, source, typicalAge, useOnline, useSaved } from "@/lib/client";
+import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, passed, source, typicalAge, useEstimates, wait as waitText, withEstimates, useOnline, useSaved } from "@/lib/client";
 import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
 import type { Box } from "@/lib/http";
@@ -30,6 +31,8 @@ const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
 type View = "home" | "edit" | "stop" | "plan" | "trip" | "log";
 type When = "now" | "depart" | "arrive";
 const HERE = "המיקום שלי";
+/** Typed one after the other in the search button at home. */
+const PLACES = ["דיזנגוף", "עבודה", "קיבינימט", "טיזנאמו"];
 const orders: [Order, string][] = [["time", "שעה"], ["fast", "מהיר"], ["changes", "החלפות"], ["walk", "הליכה"]];
 const changes = (t: Trip) => t.legs.every((l) => l.mode === "WALK") ? "כל הדרך ברגל" : t.transfers === 0 ? "בלי החלפות" : t.transfers === 1 ? "החלפה אחת" : `${t.transfers} החלפות`;
 
@@ -187,7 +190,7 @@ export default function Page() {
     setStop(s); setLine(null); setBus(null); setTrip(null); setView("stop"); setFocus({ lat: s.lat, lon: s.lon, zoom: 16 });
   }, [setView]);
   const goHome = () => { setView("home"); setStop(null); setLine(null); setTrip(null); setTrips(null); setPlanning("idle"); planRun.current++; };
-  const planTo = (p: Place | null) => { setLine(null); setStop(null); setTo(p); setTrips(null); setPlanning("idle"); setView("plan"); };
+  const planTo = (p: Place | null) => { locate(false); setLine(null); setStop(null); setTo(p); setTrips(null); setPlanning("idle"); setView("plan"); };
   const edit = (change: () => void) => { change(); setTrips(null); setPlanning("idle"); planRun.current++; };
 
   const start = from ?? (me ? { ...me, name: HERE } : null);
@@ -226,7 +229,8 @@ export default function Page() {
     } catch (e) { if ((e as Error).name !== "AbortError") toast("לא הצלחנו לשתף"); }
   }
 
-  const coming = board?.filter((d) => minutesUntil(d.time) >= -1).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  const estimates = useEstimates(stopId ?? "")[stopId ?? ""];
+  const coming = board && withEstimates(board, estimates).filter((d) => minutesUntil(d.time) >= -1).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
   const axis = trips && axisOf(trips);
   const age = typicalAge(vehicles.map((v) => v.recordedAt));
   const isSaved = !!stop && saved.stops.some((s) => s.id === stop.id);
@@ -288,10 +292,10 @@ export default function Page() {
         {view === "home" && <>
           <h1 className="sr" tabIndex={-1}>סע לקיבינימט</h1>
           <ReminderSet {...reminding} />
-          {saved.stops.length === 0 && <div className="card hello"><Kibi size={128} /><div><strong className="bubble">נו, לאן?</strong>
+          {saved.stops.length === 0 && <div className="card hello"><Kibi size={128} /><div><strong className="bubble">אני קיבי.</strong>
             <p className="hint">נגיעה בתחנה במפה מציגה את האוטובוסים הקרובים. אפשר לשמור תחנות שחוזרים אליהן.</p></div></div>}
           <FavouriteStops saved={saved} onOpen={openStop}>
-            <button className="where" onClick={() => planTo(null)}><svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>לאן נוסעים?</button>
+            <button className="where" onClick={() => planTo(null)}><svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg><span>נו, לאן? <Typed words={PLACES} /></span></button>
             <div className="chips">{pinned("home", "הבית")}{pinned("work", "העבודה")}</div>
           </FavouriteStops>
           <div className="card more">
@@ -330,25 +334,25 @@ export default function Page() {
           {!!coming?.length && <div className="ux-reveal">
           <p className="nowline"><span><span className="sr">עכשיו </span>{clock(new Date().toISOString())}</span></p>
           <ul className="board">{coming.map((d, i) => {
-            const m = minutesUntil(d.time), on = !!line && line.ref === d.lineRef;
+            const on = !!line && line.ref === d.lineRef;
             // Only what really leaves counts as an end of the wait.
-            const before = coming.slice(0, i).findLast((x) => !x.cancelled), wait = Math.round((Date.parse(d.time) - (before ? Date.parse(before.time) : Date.now())) / 60000);
-            return <li key={d.id} className={`${kind(d.mode)} ${d.cancelled ? "gone" : d.realTime ? "now" : ""}`} style={{ paddingTop: `${0.5 + spaceFor(i ? Math.min(wait, minutesUntil(d.time) - minutesUntil(coming[i - 1].time)) : wait)}rem` }}>
-              {wait >= 20 && !d.cancelled && <small className="pause">{duration(wait)} בלי יציאות</small>}
+            const before = coming.slice(0, i).findLast((x) => !x.cancelled && !passed(x)), wait = Math.round((Date.parse(d.time) - (before ? Date.parse(before.time) : Date.now())) / 60000);
+            return <li key={d.id} className={`${kind(d.mode)} ${d.cancelled || passed(d) ? "gone" : d.realTime ? "now" : d.estimate ? "guess" : ""}`} style={{ paddingTop: `${0.5 + spaceFor(i ? Math.min(wait, minutesUntil(d.time) - minutesUntil(coming[i - 1].time)) : wait)}rem` }}>
+              {wait >= 20 && !d.cancelled && !passed(d) && <small className="pause">{duration(wait)} בלי יציאות</small>}
               <time>{clock(d.time)}</time>
               <div className={on ? "card on" : "card"}><button disabled={!d.lineRef} aria-pressed={on} className="dep" onClick={() => d.lineRef && setLine({ ref: d.lineRef, name: d.line })}>
                 <Badge mode={d.mode} line={d.line} />
-                <span className="to"><strong>{d.headsign}</strong><small>{d.agency && `${d.agency} · `}<span className={d.realTime ? "live" : ""}>{source(d)}</span></small></span>
-                <span className="time">{d.cancelled ? <strong className="off">בוטל</strong> : <strong>{m <= 0 ? "עכשיו" : duration(m)}</strong>}</span>
+                <span className="to"><strong>{d.headsign}</strong><small>{d.agency && !d.estimate && `${d.agency} · `}<span className={d.realTime ? "live" : ""}>{source(d)}</span></small></span>
+                <span className="time">{d.cancelled ? <strong className="off">בוטל</strong> : <strong>{passed(d) ? "עבר" : waitText(d)}</strong>}</span>
               </button>
               <button className="star" aria-pressed={lineSaved(d)} aria-label={`מועדפים: ${d.line && `קו ${d.line} `}לכיוון ${d.headsign}`} onClick={(e) => { pulse(e.currentTarget); toggleLine(d); }}><SwapIcon on={lineSaved(d)} off="☆" onIcon="★" /></button></div></li>;
           })}</ul></div>}
-          {!!coming?.length && <p className="hint">נגיעה בקו מציגה איפה היו האוטובוסים שלו לפני כמה דקות. ☆ מוסיף את הקו למסך הבית.</p>}
+          {!!coming?.length && <p className="hint">נגיעה בקו מציגה איפה היו האוטובוסים שלו לפני כמה דקות. ☆ מוסיף את הקו למסך הבית.{coming.some((d) => d.estimate) && " הערכה: לפי המיקום של האוטובוס לפני כמה דקות. רוב האוטובוסים מגיעים בטווח הזה, אבל לא כולם."}</p>}
         </>}
 
         {view === "plan" && <>
           <header><button className="plain" onClick={goHome}>חזרה</button><div><h1 tabIndex={-1}>תכנון נסיעה</h1></div><span /></header>
-          <div className="route"><SearchField label="מאיפה" value={from} placeholder={me ? HERE : "כתובת, מקום או תחנה"} near={searchNear} onPick={(p) => edit(() => setFrom(p))} />
+          <div className="route"><SearchField label="מאיפה" value={from} fallback={me ? HERE : undefined} placeholder="כתובת, מקום או תחנה" near={searchNear} onPick={(p) => edit(() => setFrom(p))} />
           <SearchField label="לאן" value={to} placeholder="כתובת, מקום או תחנה" near={searchNear} autoFocus={!to} onPick={(p) => edit(() => setTo(p))} /></div>
           {to && <div className="pins">
             <button className="plain" onClick={(e) => keepAs("home", e.currentTarget)}>{saved.home?.name === to.name ? "✓ נשמר כבית" : "שמירה כבית"}</button>

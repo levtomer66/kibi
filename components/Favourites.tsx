@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import Badge from "@/components/Badge";
 import Ruler from "@/components/Ruler";
 import SearchField from "@/components/SearchField";
-import { api, clock, lineKey, minutesUntil, type FavLine, type Save, type Saved } from "@/lib/client";
+import { api, clock, lineKey, minutesUntil, passed, source, useEstimates, wait, withEstimates, type FavLine, type Save, type Saved } from "@/lib/client";
 import { collapseThen, reflow } from "@/components/ux";
 import { removeLine, removeStop } from "@/lib/undo";
 import type { Departure, Place, Stop } from "@/lib/types";
@@ -12,15 +12,15 @@ import type { Departure, Place, Stop } from "@/lib/types";
 const when = (d: Departure) => {
   const m = minutesUntil(d.time);
   if (d.cancelled) return `${clock(d.time)} בוטל`;
-  return m <= 0 ? "עכשיו" : m < 60 ? `${m} דק׳` : clock(d.time);
+  return m < 60 ? wait(d) : clock(d.time);
 };
 
 function Line({ line, board }: { line: FavLine; board: Departure[] | "failed" | undefined }) {
-  const next = Array.isArray(board) ? board.filter((d) => lineKey(d) === lineKey(line) && minutesUntil(d.time) >= -1).slice(0, 2) : [];
+  const next = Array.isArray(board) ? board.filter((d) => lineKey(d) === lineKey(line) && !passed(d) && minutesUntil(d.time) >= -1).slice(0, 2) : [];
   const text = board === undefined ? "טוענים…" : board === "failed" ? "אין זמנים כרגע" : next.length ? next.map(when).join(", ") : "אין יציאה קרובה";
   return (
     <span className="favline"><Badge mode={line.mode} line={line.line} /><span className="to">{line.headsign}</span>
-      <span className="time">{text}{next.length > 0 && <small className={next[0].realTime ? "live" : ""}>{next[0].realTime ? "זמן אמת" : "לפי הלוח"}</small>}</span>
+      <span className="time">{text}{next.length > 0 && <small className={next[0].realTime ? "live" : ""}>{next[0].estimate ? "הערכה" : source(next[0])}</small>}</span>
     </span>
   );
 }
@@ -46,8 +46,9 @@ export function FavouriteStops({ saved, onOpen, children }: { saved: Saved; onOp
     document.addEventListener("visibilitychange", load); window.addEventListener("online", load);
     return () => { c.abort(); clearInterval(t); document.removeEventListener("visibilitychange", load); window.removeEventListener("online", load); };
   }, [ids]);
+  const estimates = useEstimates(ids);
   const card = (s: Stop) => {
-    const lines = saved.lines.filter((l) => l.stopId === s.id), board = boards[s.id];
+    const lines = saved.lines.filter((l) => l.stopId === s.id), found = boards[s.id], board = Array.isArray(found) ? withEstimates(found, estimates[s.id]) : found;
     // With chosen lines only those, otherwise everything that leaves from the stop.
     const shown = Array.isArray(board) ? board.filter((d) => !lines.length || lines.some((l) => lineKey(l) === lineKey(d))) : [];
     return <li key={s.id} className="card"><button onClick={() => onOpen(s)}>
