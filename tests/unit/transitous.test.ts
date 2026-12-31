@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lineRef, plan } from "@/lib/transitous";
+import { departures, lineRef, plan } from "@/lib/transitous";
+import { RULER } from "@/lib/timeline";
 import { fixture } from "./fixture";
 
 test("the line reference is the ministry's number at the end of a real route id", () => {
@@ -33,4 +34,12 @@ test("a page of trips has unique ids and says how to get earlier and later ones"
   assert.equal(asked[0].searchParams.get("pageCursor"), "LATER|1798716600");
   assert.equal(page.trips.length, real.itineraries.length);
   assert.deepEqual([page.earlier, page.later], [real.previousPageCursor, real.nextPageCursor]);
+});
+
+test("departures are asked for the whole time that the ruler shows, not only by number", async (t) => {
+  let asked = new URL("http://none");
+  t.mock.method(globalThis, "fetch", (url: string) => { asked = new URL(url); return Promise.resolve(Response.json(fixture("stoptimes"))); });
+  assert.equal((await departures("a")).length, 3);
+  assert.ok(Number(asked.searchParams.get("window")) >= RULER * 60);
+  assert.equal(asked.searchParams.get("n"), "25");
 });

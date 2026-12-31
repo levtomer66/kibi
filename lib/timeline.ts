@@ -2,6 +2,9 @@ import type { Trip } from "./types";
 
 // Places things on a time scale. Pure, so that it can be tested without a screen.
 
+/** Minutes on the ruler of a stop. Departures must be loaded for at least this long, or its end looks empty. */
+export const RULER = 30;
+
 /** Puts badges on as few rows as possible, so that none cover each other. `at` rises. -1 means that there was no room. */
 export function inRows(items: { at: number; width: number }[], most: number): number[] {
   const free: number[] = [];   // where each row is free again

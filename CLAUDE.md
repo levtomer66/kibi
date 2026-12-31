@@ -60,6 +60,7 @@ Run the app by hand against the mock instead of the real services:
 - Open Bus holds rows dated years ahead (up to 2037). Always send `recorded_at_time_to`.
 - Open Bus also reports trains and light rail. Trains have the line name `"NaN"`.
 - On trains, Transitous puts the train number in `headsign` and the whole route in `displayName`. Use `tripTo.name`.
+- Transitous `stoptimes` with `n` alone covers under 20 minutes at a busy stop. Send `window` too: it returns whichever is more.
 - Transitous answers 429 to a burst of about 8 searches. Send test requests one at a time.
 - `tests/fixtures/` holds trimmed real responses. Keep the mock's shapes the same as theirs.
 - The ministry writes destinations as `city_station`; `tidy()` cleans them.

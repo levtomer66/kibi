@@ -1,8 +1,8 @@
 import { clock, kind, kindName, minutesUntil } from "@/lib/client";
-import { inRows } from "@/lib/timeline";
+import { inRows, RULER as SPAN } from "@/lib/timeline";
 import type { Departure } from "@/lib/types";
 
-const SPAN = 30, MOST = 3;
+const MOST = 3;
 /** Minute 0 is a little inside the edge, so that half a badge fits. */
 const place = (m: number) => `${7 + (m / SPAN) * 86}%`;
 

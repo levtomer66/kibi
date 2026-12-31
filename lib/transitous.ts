@@ -1,3 +1,4 @@
+import { RULER } from "./timeline";
 import { getJson, inIsrael, UpstreamError, type Box } from "./http";
 import { decode } from "./polyline";
 import type { Departure, Leg, LegStop, Place, Stop, Trip, TripDetails, TripPage, TripStop } from "./types";
@@ -74,9 +75,10 @@ export async function stopsIn(b: Box): Promise<Stop[]> {
   return raw.filter((p) => p.stopId).map((p) => ({ id: p.stopId!, name: p.name, code: p.stopCode, lat: p.lat, lon: p.lon }));
 }
 
+/** At least 25, and at a busy stop everything that the ruler covers. The 5 minutes more are for answers that are kept a while. */
 export async function departures(stopId: string): Promise<Departure[]> {
   const raw = await call<{ stopTimes: (RawRide & { place: RawPlace; tripCancelled?: boolean })[] }>(
-    "stoptimes", ["v6", "v5"], { stopId, n: "25", language: "he" });
+    "stoptimes", ["v6", "v5"], { stopId, n: "25", window: String((RULER + 5) * 60), language: "he" });
   return raw.stopTimes.flatMap((s, i) => {
     const time = s.place.departure ?? s.place.arrival;
     if (!time) return [];
