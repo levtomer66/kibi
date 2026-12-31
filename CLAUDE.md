@@ -48,7 +48,7 @@ Run the app by hand against the mock instead of the real services:
 - MapLibre's worker is copied to `public/maplibre-worker.mjs` by `postinstall`. If the map stays blank, run `npm install` again.
 - MapLibre 6 draws Hebrew by itself. Do not add an RTL plugin.
 - MOTIS `map/stops` takes `min` as the lower right corner and `max` as the upper left.
-- Open Bus positions arrive about 8 minutes late. Always show their age, and never call them "now".
+- Open Bus positions arrive 7 to 14 minutes late, and the delay changes. `lib/openbus.ts` looks back from the last loaded `siri_snapshots` minute, not from now. Always show their age, and never call them "now".
 - Open Bus holds rows dated years ahead (up to 2037). Always send `recorded_at_time_to`.
 - Open Bus also reports trains and light rail. Trains have the line name `"NaN"`.
 - On trains, Transitous puts the train number in `headsign` and the whole route in `displayName`. Use `tripTo.name`.

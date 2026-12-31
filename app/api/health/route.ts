@@ -7,9 +7,16 @@ export const dynamic = "force-dynamic";
 
 const AREA = { south: 32.06, west: 34.76, north: 32.09, east: 34.8 };
 
-async function check(name: string, run: () => Promise<string>) {
+// Fewer vehicles than this in central Tel Aviv is normal only at night, on Shabbat and on holidays.
+const FEW_VEHICLES = 10;
+
+type Result = string | { warning: string };
+async function check(name: string, run: () => Promise<Result>) {
   const started = Date.now();
-  try { return { name, ok: true, detail: await run(), ms: Date.now() - started }; }
+  try {
+    const r = await run(), warn = typeof r !== "string";
+    return { name, ok: true, warn, detail: warn ? r.warning : r, ms: Date.now() - started };
+  }
   catch (e) { return { name, ok: false, detail: e instanceof Error ? e.message : "error", ms: Date.now() - started }; }
 }
 const need = (n: number, text: string) => { if (!n) throw new Error("התקבלה תשובה ריקה"); return text; };
@@ -29,7 +36,8 @@ export async function GET() {
     check("מיקום אוטובוסים", async () => {
       const v = await liveVehicles({ box: AREA }); need(v.length, "");
       const ages = v.map((x) => (Date.now() - Date.parse(x.recordedAt)) / 60000).sort((a, b) => a - b);
-      return `${v.length} כלי רכב, גיל מיקום טיפוסי ${ages[ages.length >> 1].toFixed(1)} דק׳, החדש ביותר ${ages[0].toFixed(1)} דק׳`;
+      const detail = `${v.length} כלי רכב, גיל מיקום טיפוסי ${ages[ages.length >> 1].toFixed(1)} דק׳, החדש ביותר ${ages[0].toFixed(1)} דק׳`;
+      return v.length < FEW_VEHICLES ? { warning: `${detail}. מעט מהרגיל, אלא אם זה לילה, שבת או חג` } : detail;
     }),
   ]);
   return NextResponse.json({ contactSet: !!process.env.CONTACT, checks }, { headers: { "Cache-Control": "no-store" } });

@@ -155,7 +155,9 @@ test("an outage while planning or at a stop is explained", async ({ page, reques
 
 test("every source on the status page works", async ({ page }) => {
   await page.goto("/status");
-  await expect(page.locator(".status li", { hasText: "תקין" })).toHaveCount(4);
+  await expect(page.locator(".status li", { hasText: "תקין" })).toHaveCount(3);
+  // The mock has only 5 vehicles, which is few for central Tel Aviv.
+  await expect(page.locator(".status li", { hasText: "לבדיקה" })).toContainText("5 כלי רכב");
   await noOverflow(page);
 });
 

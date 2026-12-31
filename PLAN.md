@@ -41,7 +41,7 @@ responses on 2026-12-31, a Thursday around 12:30:
 | 1 | True. Transitous answers for Israel, on API v6. None of the departures seen had real-time data. |
 | 2 | True. Ids look like `il-Israel-MOT_2533`. |
 | 3 | True. 274 of 274 routes at 9 stop areas had the same id and operator in both services. |
-| 4 | **Partly false.** The newest position is 7 to 8 minutes old and the median 8 to 9. Open Bus loads each snapshot about 7 minutes late, so no query gets fresher ones. |
+| 4 | **Partly false.** The newest position is 7 to 8 minutes old and the median 8 to 9. Open Bus loads each snapshot about 7 minutes late, so no query gets fresher ones. In the afternoon the delay grew to 13 to 14 minutes, so the app now looks back from the last loaded minute. |
 | 5 | Mostly true. Usually under 3 seconds, but now and then 15 to 27, even for one row. |
 | 6 | True. Street and place names appear in Hebrew. |
 | 7 | Not tested. Needs phones (Phase 2). |

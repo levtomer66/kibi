@@ -1,19 +1,21 @@
-import { getJson, type Box } from "./http";
+import { getJson, UpstreamError, type Box } from "./http";
 import type { Vehicle } from "./types";
 
 // Live bus positions. To switch to the ministry's own feed later, replace this
 // file and keep the liveVehicles() signature: nothing else needs to change.
 const BASE = process.env.OPENBUS_URL ?? "https://open-bus-stride-api.hasadna.org.il";
 const HEADERS = { "User-Agent": `ToKibinimat/0.1 (${process.env.CONTACT ?? "contact not set"})`, Accept: "application/json" };
-// Measured 2026-12-31: Open Bus loads each position about 7.5 minutes after the
-// bus sent it (median 8 minutes), so a shorter window comes back empty.
-const AREA_MINUTES = 12, LINE_MINUTES = 20;
+// Open Bus loads positions late, and the delay changes: 7 to 14 minutes on
+// 2026-12-31. So we look back from the last minute it loaded, not from now.
+const AREA_MINUTES = 5, LINE_MINUTES = 12;
+const USUAL_DELAY = 8, MAX_DELAY = 45;
 
 type RawLocation = {
   id: number; lat: number; lon: number; bearing: number | null; recorded_at_time: string;
   siri_route__line_ref: number; siri_route__operator_ref?: number; siri_ride__vehicle_ref?: string | null; siri_ride__id?: number;
   siri_ride__scheduled_start_time?: string | null;
 };
+type RawSnapshot = { snapshot_id: string; etl_status: string };
 type RawRoute = { line_ref: number; route_short_name?: string; route_long_name?: string; agency_name?: string; route_type?: string };
 type LineInfo = { line: string; destination: string; agency: string; mode: string };
 
@@ -49,9 +51,33 @@ async function loadLines(refs: string[]) {
   }));
 }
 
+/** Snapshot ids are UTC minutes, such as "2026/12/31/12/53". */
+export function snapshotTime(id: string): number {
+  const m = /^(\d{4})\/(\d\d)\/(\d\d)\/(\d\d)\/(\d\d)$/.exec(id);
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : NaN;
+}
+
+let loaded = { time: 0, checked: 0 };
+/** The last minute that Open Bus finished loading. Remembered for 30 seconds. */
+async function lastLoaded(): Promise<number> {
+  const now = Date.now();
+  if (Math.abs(now - loaded.checked) > 30000) {
+    try {
+      const rows = await getJson<RawSnapshot[]>("openbus", `${BASE}/siri_snapshots/list?${new URLSearchParams({ order_by: "id desc", limit: "10" })}`, HEADERS, 8000);
+      const times = rows.filter((r) => r.etl_status === "loaded").map((r) => snapshotTime(r.snapshot_id)).filter((t) => t <= now);
+      if (times.length) loaded = { time: Math.max(...times), checked: now };
+    } catch (e) { console.error("snapshots", e); }
+  }
+  // Without an answer, use the last one if it is recent, or else the usual delay.
+  return Math.abs(now - loaded.checked) < 300000 ? loaded.time : now - USUAL_DELAY * 60000;
+}
+
 export async function liveVehicles(where: { box?: Box; lineRef?: string }): Promise<Vehicle[]> {
+  const newest = await lastLoaded(), delay = Math.round((Date.now() - newest) / 60000);
+  // Positions this old would mislead. The page then says that they are not available.
+  if (delay > MAX_DELAY) throw new UpstreamError("openbus", 504, `positions are ${delay} minutes late`);
   const params: Record<string, string> = {
-    recorded_at_time_from: new Date(Date.now() - (where.lineRef ? LINE_MINUTES : AREA_MINUTES) * 60000).toISOString(),
+    recorded_at_time_from: new Date(newest - (where.lineRef ? LINE_MINUTES : AREA_MINUTES) * 60000).toISOString(),
     // Some old rows are dated years ahead. Without an upper limit they come first.
     recorded_at_time_to: new Date(Date.now() + 60000).toISOString(),
     order_by: "recorded_at_time desc", limit: "4000",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import { destination, liveVehicles } from "@/lib/openbus";
+import { destination, liveVehicles, snapshotTime } from "@/lib/openbus";
 import { fixture } from "./fixture";
 
 type Row = {
@@ -17,7 +17,12 @@ const area = { south: 32.06, west: 34.76, north: 32.09, east: 34.8 };
 const NOW = Date.parse("2026-12-31T10:28:00Z");
 const minutesAgo = (m: number) => new Date(NOW - m * 60000).toISOString().replace("Z", "+00:00");
 
+type Snapshot = { snapshot_id: string; etl_status: string };
+const snapshot = (time: number, etl_status = "loaded"): Snapshot =>
+  ({ snapshot_id: new Date(time).toISOString().slice(0, 16).replace(/[-T:]/g, "/"), etl_status });
+
 let rows: Row[] = [];
+let snapshots: Snapshot[] | null = [];
 /** Answers like Open Bus: it applies the requested time range and sorts newest first. */
 function openBus(input: string | URL | Request) {
   const url = new URL(String(input)), q = url.searchParams;
@@ -25,6 +30,7 @@ function openBus(input: string | URL | Request) {
     const refs = q.get("line_refs")!.split(",");
     return Promise.resolve(Response.json(routes.filter((r) => refs.includes(String(r.line_ref)))));
   }
+  if (url.pathname === "/siri_snapshots/list") return Promise.resolve(snapshots ? Response.json(snapshots) : new Response("", { status: 500 }));
   assert.equal(url.pathname, "/siri_vehicle_locations/list");
   assert.equal(q.get("order_by"), "recorded_at_time desc");
   const from = Date.parse(q.get("recorded_at_time_from") ?? "1970-01-01"), to = Date.parse(q.get("recorded_at_time_to") ?? "9999-01-01");
@@ -34,6 +40,7 @@ function openBus(input: string | URL | Request) {
 
 beforeEach(() => {
   mock.restoreAll();
+  snapshots = [snapshot(NOW - 8 * 60000)];
   mock.timers.reset();
   mock.timers.enable({ apis: ["Date"], now: NOW });
   mock.method(globalThis, "fetch", openBus);
@@ -91,4 +98,45 @@ test('the text "NaN" as a line name becomes empty', async () => {
   const pick = (ref: string) => { const v = found.find((x) => x.lineRef === ref)!; return [v.line, v.mode, v.destination]; };
   assert.deepEqual(pick("44800"), ["", "RAIL", "ירושלים/יצחק נבון-ירושלים"]);
   assert.deepEqual(pick("2533"), ["66", "BUS", "מסוף משה ארנס/הורדה-פתח תקווה"]);
+});
+
+// The last loaded minute is remembered for a while, so each of these runs on its own day.
+function onDay(day: number) {
+  const now = NOW + day * 864e5;
+  mock.timers.setTime(now);
+  return { now, before: (m: number) => new Date(now - m * 60000).toISOString().replace("Z", "+00:00") };
+}
+
+test("snapshotTime() reads the UTC minute", () => {
+  assert.equal(snapshotTime("2026/12/31/12/53"), Date.parse("2026-12-31T12:53:00Z"));
+  assert.ok(Number.isNaN(snapshotTime("latest")));
+});
+
+test("buses stay on the map when Open Bus runs later than usual", async () => {
+  const { now, before } = onDay(1);
+  // One row runs ahead of the rest, as in the real data.
+  rows = [{ ...bus, recorded_at_time: before(22) }, { ...bus, siri_ride__vehicle_ref: "2", recorded_at_time: before(18) }];
+  snapshots = [snapshot(now - 19 * 60000, "loading"), snapshot(now - 20 * 60000), snapshot(now - 21 * 60000)];
+  assert.equal((await liveVehicles({ box: area })).length, 2);
+});
+
+test("positions from long before the last loaded minute are left out", async () => {
+  const { now, before } = onDay(2);
+  rows = [{ ...bus, recorded_at_time: before(30) }];
+  snapshots = [snapshot(now - 20 * 60000)];
+  assert.equal((await liveVehicles({ box: area })).length, 0);
+});
+
+test("positions that are far too late count as an outage", async () => {
+  const { now } = onDay(3);
+  snapshots = [snapshot(now - 60 * 60000)];
+  await assert.rejects(liveVehicles({ box: area }), /60 minutes late/);
+});
+
+test("without the list of loaded minutes, the usual delay is assumed", async () => {
+  const { before } = onDay(4);
+  rows = [{ ...bus, recorded_at_time: before(10) }];
+  snapshots = null;
+  mock.method(console, "error", () => {});
+  assert.equal((await liveVehicles({ box: area })).length, 1);
 });

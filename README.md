@@ -43,7 +43,7 @@ passing roughly 720 trip searches a day. Policy: https://transitous.org/api/
 
 - Times come from the timetable unless Transitous has a live update. The app
   does not predict arrivals from bus positions yet.
-- Bus positions are about 8 minutes old when they reach the app. The map says so.
+- Bus positions are about 8 to 14 minutes old when they reach the app. The map says so.
 - Fares cannot be charged here: only ministry-approved apps can. The payment
   button opens one of them.
 
