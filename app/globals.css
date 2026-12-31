@@ -58,6 +58,10 @@ a { color:inherit; }
 .favline { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; margin-top:8px; }
 .favline .to, .editrow .to { min-width:0; overflow-wrap:anywhere; } .favline .time { font-weight:600; white-space:normal; }
 .editrow { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:4px 0; } .editrow .to { flex:1 1 8rem; } .editrow .plain { min-width:44px; }
+.logline { display:flex; justify-content:space-between; align-items:center; width:100%; padding:0; margin-top:8px; text-align:start; }
+.month { margin-top:16px; } .month h2, .month strong { font-size:1.08rem; }
+.ridelog { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:9px 0; } .ridelog strong { font-weight:550; }
+.secondary.off { color:var(--tram-text); } .ask { margin-top:16px; }
 .page { display:block; width:100%; text-align:center; }
 .shared:not(:empty) { color:var(--bus-text); margin-bottom:10px; }
 .rows li + li { border-top:1px solid var(--line); }

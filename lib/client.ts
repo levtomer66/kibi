@@ -43,6 +43,7 @@ export function useOnline() {
   return online;
 }
 
+export const shekels = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)}\u00a0₪`;
 export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
 export const minutesUntil = (iso: string) => Math.round((Date.parse(iso) - Date.now()) / 60000);

@@ -308,6 +308,41 @@ test("a shared trip opens as a filled in search, without searching by itself", a
   expect(searches).toHaveLength(1);
 });
 
+test("a ride is added to the log, counted, exported and deleted", async ({ page }) => {
+  await page.goto("/");
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  await page.locator(".trips button", { hasText: "1:11" }).click();
+  await button(page, "הוספה ליומן הנסיעות").click();
+  await expect(button(page, "✓ ביומן הנסיעות")).toBeVisible();
+  await noOverflow(page); await accessible(page);
+  await page.reload();
+  await button(page, "יומן נסיעות").click();
+  await expect(page.locator(".ridelog")).toHaveCount(1);
+  await expect(page.locator(".ridelog .badge")).toHaveText(["480"]);
+  await expect(page.locator(".month strong")).toHaveText(/^[\d.]+\s₪$/);
+  await noOverflow(page); await accessible(page);
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  await noOverflow(page);
+
+  await page.evaluate(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+  const [file] = await Promise.all([page.waitForEvent("download"), button(page, "ייצוא לקובץ").click()]);
+  expect(file.suggestedFilename()).toBe("kibi-rides.csv");
+
+  await button(page, "מחיקת כל היומן").click();
+  await expect(button(page, "ביטול")).toBeFocused();
+  await accessible(page);
+  await button(page, "ביטול").click();
+  await expect(page.locator(".ridelog")).toHaveCount(1);
+  await button(page, "מחיקת כל היומן").click();
+  await button(page, "מחיקת הכול").click();
+  await expect(page.locator(".ridelog")).toHaveCount(0);
+  await expect(page.getByText("היומן ריק")).toBeVisible();
+  await page.reload();
+  await button(page, "יומן נסיעות").click();
+  await expect(page.getByText("היומן ריק")).toBeVisible();
+});
+
 test("without a connection the app and the favourites open, and say that times are missing", async ({ page, context }) => {
   await page.goto("/");
   await openStop(page);

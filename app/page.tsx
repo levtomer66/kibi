@@ -4,23 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Badge from "@/components/Badge";
 import { EditFavourites, FavouriteStops } from "@/components/Favourites";
 import Pay from "@/components/Pay";
+import RideLog, { useRides } from "@/components/RideLog";
 import SearchField from "@/components/SearchField";
-import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, typicalAge, useOnline, useSaved } from "@/lib/client";
+import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, typicalAge, useOnline, useSaved } from "@/lib/client";
 import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
 import type { Box } from "@/lib/http";
+import { byMonth, monthOf, rideOf } from "@/lib/rides";
 import { readShared, shareLink } from "@/lib/share";
 import { mergeTrips, sortTrips, walkMinutes, type Order } from "@/lib/trips";
 import type { Departure, Place, Stop, Trip, TripPage, Vehicle } from "@/lib/types";
 
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
-type View = "home" | "edit" | "stop" | "plan" | "trip";
+type View = "home" | "edit" | "stop" | "plan" | "trip" | "log";
 type When = "now" | "depart" | "arrive";
 const HERE = "המיקום שלי";
 const orders: [Order, string][] = [["time", "שעה"], ["fast", "מהיר"], ["changes", "החלפות"], ["walk", "הליכה"]];
 const changes = (t: Trip) => t.legs.every((l) => l.mode === "WALK") ? "כל הדרך ברגל" : t.transfers === 0 ? "בלי החלפות" : t.transfers === 1 ? "החלפה אחת" : `${t.transfers} החלפות`;
 
-const shekels = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)}\u00a0₪`;
 /** 2026-12-31 as 31.12.2026. */
 const dateText = (iso: string) => iso.split("-").reverse().map(Number).join(".");
 
@@ -43,6 +44,7 @@ const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 6
 
 export default function Page() {
   const [saved, save] = useSaved();
+  const [rides, changeRides] = useRides();
   const [view, setView] = useState<View>("home");
   const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
   const [noLocation, setNoLocation] = useState(false);
@@ -210,6 +212,13 @@ export default function Page() {
     if (lineSaved(d)) save({ lines: saved.lines.filter((l) => l.stopId !== stop.id || lineKey(l) !== lineKey(d)) });
     else save({ stops: isSaved ? saved.stops : [...saved.stops, stop], lines: [...saved.lines, { stopId: stop.id, line: d.line, headsign: d.headsign, mode: d.mode }] });
   };
+  const thisMonth = byMonth(rides).find((m) => m.key === monthOf(Date.now()));
+  const ride = trip && rideOf(trip), logged = !!ride && rides.some((r) => r.id === ride.id);
+  const toggleRide = () => {
+    if (!ride) return;
+    const ok = changeRides((old) => logged ? old.filter((r) => r.id !== ride.id) : [...old.filter((r) => r.id !== ride.id), ride]);
+    setShared(!ok ? "לא הצלחנו לשמור בטלפון" : logged ? "הנסיעה הוסרה מהיומן" : "הנסיעה נוספה ליומן");
+  };
   const searchNear = me ?? area?.center ?? { lat: 32.07, lon: 34.78 };
   const pinned = (key: "home" | "work", label: string) => (
     <button className="chip" onClick={() => (saved[key] ? planTo(saved[key]!) : setView("edit"))}>
@@ -254,6 +263,7 @@ export default function Page() {
           {stops.length > 0 && <details className="nearby"><summary>תחנות קרובות ברשימה</summary>
             <ul className="rows">{[...stops].sort((a, b) => metres(searchNear, a) - metres(searchNear, b)).slice(0, 8).map((s) => <li key={s.id}><button onClick={() => openStop(s)}>
               <strong>{s.name}</strong><small>{[s.code && `תחנה ${s.code}`, me && `${Math.round(metres(me, s) / 10) * 10} מ׳ ממך`].filter(Boolean).join(" · ")}</small></button></li>)}</ul></details>}
+          <button className="plain logline" onClick={() => setView("log")}>יומן נסיעות{thisMonth && <small>החודש: {shekels(thisMonth.total)}</small>}</button>
           <footer>
             מסלולים: <a href="https://transitous.org/sources/" target="_blank" rel="noreferrer">Transitous</a> · מיקומים: <a href="https://open-bus.hasadna.org.il/" target="_blank" rel="noreferrer">דאטאבוס, הסדנא לידע ציבורי</a> · מפה: <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a>, <a href="https://openmaptiles.org" target="_blank" rel="noreferrer">OpenMapTiles</a> · נתוני משרד התחבורה · <a href="/status">בדיקת מערכת</a>
             {process.env.NEXT_PUBLIC_SOURCE_URL && <> · <a href={process.env.NEXT_PUBLIC_SOURCE_URL} target="_blank" rel="noreferrer">קוד המקור</a></>}
@@ -263,6 +273,11 @@ export default function Page() {
         {view === "edit" && <>
           <header><button className="plain" onClick={goHome}>חזרה</button><div><h1 tabIndex={-1}>עריכת מועדפים</h1></div><span /></header>
           <EditFavourites saved={saved} save={save} near={searchNear} />
+        </>}
+
+        {view === "log" && <>
+          <header><button className="plain" onClick={goHome}>חזרה</button><div><h1 tabIndex={-1}>יומן נסיעות</h1></div><span /></header>
+          <RideLog rides={rides} change={changeRides} />
         </>}
 
         {view === "stop" && stop && <>
@@ -337,6 +352,7 @@ export default function Page() {
               </div></li>;
           })}
           <li className="end"><time>{clock(trip.end)}</time><div><strong>הגעתם{to ? ` אל ${to.name}` : ""}</strong></div></li></ol>
+          {ride && <button className="secondary" aria-pressed={logged} onClick={toggleRide}>{logged ? "✓ ביומן הנסיעות" : "הוספה ליומן הנסיעות"}</button>}
           <p className="hint">הקישור לשיתוף כולל את נקודת המוצא ואת היעד.</p>
         </>}
       </section>
