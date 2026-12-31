@@ -1,0 +1,198 @@
+{
+ "duration": 2460,
+ "startTime": "2026-12-31T10:58:00Z",
+ "endTime": "2026-12-31T11:39:00Z",
+ "transfers": 0,
+ "id": "CpIBCgI2MxIrMjAyNjEyMzFfMTI6NThfaWwtSXNyYWVsLU1PVF8zMDMzODMxXzMwMTIyNhoTaWwtSXNyYWVsLU1PVF8xMzQ4NyFO8iN+xQhAQCkhgT/8/GFBQDITaWwtSXNyYWVsLU1PVF80ODI2NTk90XXhBwdAQEFWf4RhwGpBQEi46tjZBlDU/djZBloDQlVTYAE=",
+ "legs": [
+  {
+   "mode": "BUS",
+   "from": {
+    "name": "הכובשים/דניאל",
+    "stopId": "il-Israel-MOT_13487",
+    "importance": 8.762552170082927e-05,
+    "lat": 32.068527,
+    "lon": 34.76553300000001,
+    "tz": "Asia/Jerusalem",
+    "departure": "2026-12-31T10:58:00Z",
+    "scheduledDeparture": "2026-12-31T10:58:00Z",
+    "stopCode": "25364",
+    "description": "רחוב: הכובשים 52 עיר: תל אביב יפו רציף:  קומה:",
+    "vertexType": "TRANSIT",
+    "pickupType": "NORMAL",
+    "dropoffType": "NOT_ALLOWED",
+    "cancelled": false,
+    "departureTimestampReason": "NO_RT_DATA",
+    "modes": [
+     "BUS"
+    ]
+   },
+   "to": {
+    "name": "מסוף אלוף שדה",
+    "stopId": "il-Israel-MOT_48265",
+    "parentId": "il-Israel-MOT_12867",
+    "importance": 0.0002342940424568951,
+    "lat": 32.054928,
+    "lon": 34.833996,
+    "tz": "Asia/Jerusalem",
+    "arrival": "2026-12-31T11:39:00Z",
+    "scheduledArrival": "2026-12-31T11:39:00Z",
+    "stopCode": "21109",
+    "description": "רחוב:   עיר: רמת גן רציף: 1   קומה:",
+    "vertexType": "TRANSIT",
+    "pickupType": "NOT_ALLOWED",
+    "dropoffType": "NORMAL",
+    "cancelled": false,
+    "arrivalTimestampReason": "NO_RT_DATA",
+    "modes": [
+     "BUS"
+    ]
+   },
+   "duration": 2460,
+   "startTime": "2026-12-31T10:58:00Z",
+   "endTime": "2026-12-31T11:39:00Z",
+   "scheduledStartTime": "2026-12-31T10:58:00Z",
+   "scheduledEndTime": "2026-12-31T11:39:00Z",
+   "realTime": false,
+   "scheduled": true,
+   "interlineWithPreviousLeg": false,
+   "headsign": "רמת גן_אלוף שדה",
+   "tripFrom": {
+    "name": "הכובשים/דניאל",
+    "stopId": "il-Israel-MOT_13487",
+    "importance": 8.762552170082927e-05,
+    "lat": 32.068527,
+    "lon": 34.76553300000001,
+    "tz": "Asia/Jerusalem",
+    "departure": "2026-12-31T10:58:00Z",
+    "scheduledDeparture": "2026-12-31T10:58:00Z",
+    "stopCode": "25364",
+    "description": "רחוב: הכובשים 52 עיר: תל אביב יפו רציף:  קומה:",
+    "vertexType": "TRANSIT",
+    "pickupType": "NORMAL",
+    "dropoffType": "NOT_ALLOWED",
+    "cancelled": false,
+    "departureTimestampReason": "NO_RT_DATA",
+    "modes": [
+     "BUS"
+    ]
+   },
+   "tripTo": {
+    "name": "מסוף אלוף שדה",
+    "stopId": "il-Israel-MOT_48265",
+    "parentId": "il-Israel-MOT_12867",
+    "importance": 0.0002342940424568951,
+    "lat": 32.054928,
+    "lon": 34.833996,
+    "tz": "Asia/Jerusalem",
+    "arrival": "2026-12-31T11:39:00Z",
+    "scheduledArrival": "2026-12-31T11:39:00Z",
+    "stopCode": "21109",
+    "description": "רחוב:   עיר: רמת גן רציף: 1   קומה:",
+    "vertexType": "TRANSIT",
+    "pickupType": "NOT_ALLOWED",
+    "dropoffType": "NORMAL",
+    "cancelled": false,
+    "arrivalTimestampReason": "NO_RT_DATA",
+    "modes": [
+     "BUS"
+    ]
+   },
+   "routeId": "il-Israel-MOT_2517",
+   "routeUrl": "",
+   "directionId": "0",
+   "routeType": 3,
+   "agencyName": "דן",
+   "agencyUrl": "http://www.dan.co.il",
+   "agencyFareUrl": "",
+   "agencyId": "5",
+   "tripId": "20261231_12:58_il-Israel-MOT_3033831_301226",
+   "routeShortName": "63",
+   "routeLongName": "הכובשים/דניאל-תל אביב יפו<->מסוף אלוף שדה-רמת גן-10",
+   "tripShortName": "",
+   "displayName": "63",
+   "cancelled": false,
+   "source": "il_Israel-MOT.gtfs.zip/stop_times.txt:2508456:2508487",
+   "intermediateStops": [
+    {
+     "name": "הירקון/עזרא הסופר",
+     "stopId": "il-Israel-MOT_13488",
+     "importance": 0.00011370935681043193,
+     "lat": 32.070194,
+     "lon": 34.764908000000005,
+     "tz": "Asia/Jerusalem",
+     "arrival": "2026-12-31T10:59:00Z",
+     "departure": "2026-12-31T10:59:00Z",
+     "scheduledArrival": "2026-12-31T10:59:00Z",
+     "scheduledDeparture": "2026-12-31T10:59:00Z",
+     "stopCode": "25365",
+     "description": "רחוב: הירקון 18 עיר: תל אביב יפו רציף:  קומה:",
+     "vertexType": "TRANSIT",
+     "pickupType": "NORMAL",
+     "dropoffType": "NORMAL",
+     "cancelled": false,
+     "arrivalTimestampReason": "NO_RT_DATA",
+     "departureTimestampReason": "NO_RT_DATA",
+     "modes": [
+      "BUS"
+     ]
+    },
+    {
+     "name": "הירקון/אלנבי",
+     "stopId": "il-Israel-MOT_44467",
+     "importance": 6.537511944770813e-05,
+     "lat": 32.073730000000005,
+     "lon": 34.76630800000001,
+     "tz": "Asia/Jerusalem",
+     "arrival": "2026-12-31T11:00:00Z",
+     "departure": "2026-12-31T11:00:00Z",
+     "scheduledArrival": "2026-12-31T11:00:00Z",
+     "scheduledDeparture": "2026-12-31T11:00:00Z",
+     "stopCode": "20658",
+     "description": "רחוב: הירקון 52 עיר: תל אביב יפו רציף:  קומה:",
+     "vertexType": "TRANSIT",
+     "pickupType": "NORMAL",
+     "dropoffType": "NORMAL",
+     "cancelled": false,
+     "arrivalTimestampReason": "NO_RT_DATA",
+     "departureTimestampReason": "NO_RT_DATA",
+     "modes": [
+      "BUS"
+     ]
+    },
+    {
+     "name": "הירקון/טרומפלדור",
+     "stopId": "il-Israel-MOT_44468",
+     "importance": 0.00011370935681043193,
+     "lat": 32.07536,
+     "lon": 34.76663200000001,
+     "tz": "Asia/Jerusalem",
+     "arrival": "2026-12-31T11:01:00Z",
+     "departure": "2026-12-31T11:01:00Z",
+     "scheduledArrival": "2026-12-31T11:01:00Z",
+     "scheduledDeparture": "2026-12-31T11:01:00Z",
+     "stopCode": "20657",
+     "description": "רחוב: הירקון 64 עיר: תל אביב יפו רציף:  קומה:",
+     "vertexType": "TRANSIT",
+     "pickupType": "NORMAL",
+     "dropoffType": "NORMAL",
+     "cancelled": false,
+     "arrivalTimestampReason": "NO_RT_DATA",
+     "departureTimestampReason": "NO_RT_DATA",
+     "modes": [
+      "BUS"
+     ]
+    }
+   ],
+   "legGeometry": {
+    "points": "}yhd|@yl|haA?xBuK{HeIgE}TffA}@lDyk@iPs`@aKg]_Iab@eOya@gNkBo@y`@qLcBe@uOeEmO}DcGkB}j@eOeXa@qV[kCUyAm@mBk@kW}FqJgCyFyAkCo@wRkFwKqCgPeE{NkDaFwAyMgDsDcA{EkAkCu@kWqGgHkBjZcv@~M_]fAqBhR{d@dPa^lT{h@nRod@hN{YtTcj@hWsl@r@aHCyBa@kBYoAg@g@{BaCsAsAiCaAaBo@{A_@iCcBwC_CeCoCkCgDkBwCoC{FcBeFoDyN_@uCSqEG_DjBq@dIiDjGsDt@u@l@e@xFgDbJoHlGkG~CoDHEr@m@t@u@|A}BpJ{NnNjGjGnCvCfDhPbKrDjBnAsCxSg`@rFoNnS_g@`C}FbAiCjVsk@lUsn@p@wDrC_Oz@sDlA_E`@cAz@{@hA_@xA[v@?fBZjKxBbt@lQnKvBrIbB`@kCr@_HVcB|TsuArMqt@`Keo@jB_U`AeNVaBVkP^oELgIL{LfA_Wf@{LHkBjAk^dAk[`Cku@\\{Nt@eRT}GNyDbAqW\\cL`@sLBiB?{A?u@WwBiAsD}@oAcKsD_GcBsDuAgDeCmJ_IkAaAqLiKkGoF{DmDsNqMoBoCg@eAwA}Gw@kCWm@_CqCmEgDuEiG{P_NOMcIwE}GwDeCkAc`@cNcGmB{OmEc@OwNmDuOgEmJoCoi@yPsX}K{^qMaJkCyHwAkSmEaUaNgIsEgCgF]aAS}ACiA?E~@wEnLko@zEkUzAiIxBeJbB_JhA_Hz@qHz@uElBgN\\wCt@mFzF}ZxCgJbGeXRsAfE}SrFqWrAkGhHc`@zEqW|AgIvGo]`CyL~Hq`@hIsa@r@sFnE}TfCsLfBoIzHe^fb@fL`SbG`@wGrIsFpVoNpWsQtEoDz_@gX~CqBnJkF|NsLrBsAjM}TjHm_@tAeJl@wMLsN{@cYqCi{@aCkz@IiLRGRGVGNORMRWJUFOF_@FSB_@?[?WC_@GWG[MWOMOWMISKa@Oe@GU?u@gLqCwe@}DgaA?oCcQG_L?_B^{BIoVq@yMYeO]{p@Oaf@bByFGuKFeHcA_BOaBCoSJmBLiALaAn@_Id@mVOsFMY}EiAqHmEkQqGkPiBcIsBkI_AwFSkH?uK\\cUI}@Ssy@MoSO}Ee@oD{AiGoFaNgE}GuF{H}OiRia@if@mD{DwBkCoAgI_@uFUmNEgFI[HoGhAkInDsKtJiRlYuc@lPoVxBsD|^sn@rH_QjDoPKsMoAgNvBiRf@s@f@e@rDeAnPdAjCd@b@gEV_CZ_Ed@uEFwG\\{QCeKBuT?gCNkGzAg`Az@oo@FsFRwSp@kf@H{Ejx@RnCSzASnDeAfFoDbS?fDN`XxBbGrApQnChRfE|J~BvRjDvLlBrX|EvHfC|OvDlJpBjWpHnKxBdf@|L|OxDhMxC|IvBd`@dKxWtHp`@fJvC^zQnEtc@hL`SbF`E`Ant@vQrL_}AxLycBre@tErFj@vIfClc@zWb\\rj@tIbUrQnm@xAlEbBfJxC`PjFbHxVyGbLiD|E{@|QcGjNgEbLkDbLwCrFsAbGsA?Ow@mE[wCkGmi@cBgSs@gOe@cKMsKDcTl@kXpBi\\|@yP`B_PxC_TzEyWzc@uvBv@gD~EkXp@sDfEwQl^{sBfIqa@fSafAfJce@~CwLfDyIbBgEnAyCxDoGrFiHtIwIvFyDv[oUjB~CjDjCfFbBd^jMxa@pMrGYhBwAhAoBRgAr@sETyBaEiF_GkD{FyBwH_DnCe@",
+    "precision": 6,
+    "length": 452
+   },
+   "bikesAllowed": false,
+   "wheelchairAccessible": "ACCESSIBLE",
+   "reservation": "NONE",
+   "alternatives": []
+  }
+ ]
+}
