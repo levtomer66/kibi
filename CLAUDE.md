@@ -1,6 +1,6 @@
 # סע לקיבינימט (ToKibinimat)
 
-Short name: Kibi. Slug: `to-kibinimat`.
+Short name: Kibi. Repository: `levtomer66/kibi`. The package and the Vercel project are still called `to-kibinimat`.
 
 Ad-free Hebrew public transport app for Israel. Next.js (App Router), TypeScript,
 MapLibre. Read `PLAN.md` first: it has the phases, decisions and open assumptions.
