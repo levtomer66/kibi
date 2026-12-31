@@ -619,3 +619,27 @@ test("estimated times are shown as a range, with their own label", async ({ page
   await expect(page.locator(".favs .key")).toContainText("מקווקו: הערכה");
   await noOverflow(page); await accessible(page);
 });
+
+test("Kibi smiles in light mode, is grumpy in dark mode, and switches between them", async ({ page }) => {
+  await page.goto("/");
+  const kibi = page.locator(".tools .kibi-switch"), html = page.locator("html");
+  const smiles = async (yes: boolean) => {
+    await expect(html).toHaveAttribute("data-theme", yes ? "light" : "dark");
+    await expect(kibi.locator(".day")).toBeVisible({ visible: yes }); await expect(kibi.locator(".night")).toBeVisible({ visible: !yes });
+  };
+  // Until Kibi is tapped, the phone decides.
+  await smiles(true);
+  await page.emulateMedia({ colorScheme: "dark" }); await smiles(false);
+  await page.emulateMedia({ colorScheme: "light" }); await smiles(true);
+  await kibi.click();
+  await smiles(false);
+  await expect(kibi).toHaveAccessibleName("קיבי: מעבר למצב בהיר");
+  await expect(page.locator("meta[name=theme-color]").first()).toHaveAttribute("content", "#0c1a1b");
+  await noOverflow(page); await accessible(page);
+  await page.reload();
+  await smiles(false);
+  // Back to what the phone has: from now on it decides again.
+  await page.locator(".hello .kibi-switch").click();
+  await smiles(true);
+  await page.emulateMedia({ colorScheme: "dark" }); await smiles(false);
+});

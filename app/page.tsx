@@ -267,6 +267,7 @@ export default function Page() {
         <button onClick={() => { if (me) setFocus({ ...me, zoom: 15.5 }); locate(!me); }} aria-label="למיקום שלי">
           <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="6" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
         </button>
+        <Kibi />
         <button className="pay" onClick={() => setPaying(true)}>תשלום</button>
       </div>
       <div className="credit" dir="ltr"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a></div>

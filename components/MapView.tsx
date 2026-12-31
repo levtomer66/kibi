@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import * as maplibre from "maplibre-gl";
 import type { FeatureCollection } from "geojson";
 import { kind, kindColor, kindName } from "@/lib/client";
+import { onTheme, themeNow } from "@/lib/theme";
 import type { Box } from "@/lib/http";
 import type { Stop, Trip, Vehicle } from "@/lib/types";
 
 const fixedStyle = process.env.NEXT_PUBLIC_MAP_STYLE;
 const styleUrl = (dark: boolean) => fixedStyle ?? `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
-const darkQuery = "(prefers-color-scheme: dark)";
 type Shapes = FeatureCollection;
 const empty: Shapes = { type: "FeatureCollection", features: [] };
 
@@ -81,10 +81,10 @@ export default function MapView(props: Props) {
 
   useEffect(() => {
     maplibre.setWorkerUrl("/maplibre-worker.mjs");
-    const dark = window.matchMedia(darkQuery);
-    const themed = (isDark: boolean): maplibre.TransformStyleFunction => (_, next) => prepare(next, shapes.current, fixedStyle ? null : isDark ? "dark" : "light");
+    const isDark = () => themeNow() === "dark";
+    const themed = (dark: boolean): maplibre.TransformStyleFunction => (_, next) => prepare(next, shapes.current, fixedStyle ? null : dark ? "dark" : "light");
     const m = new maplibre.Map({
-      container: holder.current!, style: styleUrl(dark.matches), transformStyle: themed(dark.matches), center: [34.7818, 32.0753], zoom: 14.5,
+      container: holder.current!, style: styleUrl(isDark()), transformStyle: themed(isDark()), center: [34.7818, 32.0753], zoom: 14.5,
       minZoom: 6, locale: { "Map.Title": "מפה" }, attributionControl: false /* credits are shown by the page */, dragRotate: false, pitchWithRotate: false,
     });
     map.current = m;
@@ -109,12 +109,13 @@ export default function MapView(props: Props) {
     m.on("mouseenter", "stops-touch", () => { m.getCanvas().style.cursor = "pointer"; });
     m.on("mouseleave", "stops-touch", () => { m.getCanvas().style.cursor = ""; });
     m.on("moveend", report);
-    const follow = () => { if (!fixedStyle) m.setStyle(styleUrl(dark.matches), { transformStyle: themed(dark.matches) }); };
-    dark.addEventListener("change", follow);
+    let drawn = isDark();
+    const follow = () => { if (drawn === isDark()) return; drawn = isDark(); if (!fixedStyle) m.setStyle(styleUrl(isDark()), { transformStyle: themed(isDark()) }); };
+    const unfollow = onTheme(follow);
     // Without a connection the background never arrived, so ask for it again.
-    const retry = () => { if (!m.isStyleLoaded()) m.setStyle(styleUrl(dark.matches), { transformStyle: themed(dark.matches) }); };
+    const retry = () => { if (!m.isStyleLoaded()) m.setStyle(styleUrl(isDark()), { transformStyle: themed(isDark()) }); };
     window.addEventListener("online", retry);
-    return () => { window.removeEventListener("online", retry); dark.removeEventListener("change", follow); m.remove(); map.current = null; markers.current.clear(); meMarker.current = null; };
+    return () => { window.removeEventListener("online", retry); unfollow(); m.remove(); map.current = null; markers.current.clear(); meMarker.current = null; };
   }, []);
 
   /** Kept in `shapes` too, so that a style loaded later starts with the same stops and route. */

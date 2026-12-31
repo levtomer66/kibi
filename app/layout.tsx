@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/assistant";
+import { themeScript } from "@/lib/theme-script";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Offline from "@/components/Offline";
 import { ToastStack } from "@/components/ux";
@@ -17,5 +18,5 @@ export const viewport: Viewport = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="he" dir="rtl"><body>{children}<ToastStack /><Offline /></body></html>;
+  return <html lang="he" dir="rtl" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head><body>{children}<ToastStack /><Offline /></body></html>;
 }
