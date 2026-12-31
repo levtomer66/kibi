@@ -1,0 +1,129 @@
+# Plan: בדרך (Baderech)
+
+An ad-free, Hebrew-first public transport web app for Israel, for personal and
+family use. It runs on Vercel's free plan with free, open data. Version 1 is
+written and passes a walkthrough against a mock server. **It has never run
+against the real services.** That is the first job.
+
+Work through the phases in order. Finish a phase, check it against "Done when",
+commit, and report briefly before starting the next.
+
+## Decisions already made
+
+| Topic | Decision |
+| --- | --- |
+| Cost | $0 to run. No paid service without the owner's approval. |
+| Hosting | Vercel Hobby (personal, non-commercial use only) |
+| App type | Installable web app, not native |
+| Routing, stops, timetables, address search | Transitous (hosted MOTIS API) |
+| Live bus positions | Open Bus Stride API (Hasadna) |
+| Map | MapLibre with OpenFreeMap. No Google. |
+| Ministry SIRI feed | Not now. Needs a key and a fixed server IP. Reconsider after real use. |
+| Payment | Open an approved payment app. We cannot charge fares ourselves. |
+| User data | Stored on the phone only. No accounts, database or tracking. |
+
+## What exists
+
+- `lib/transitous.ts`: geocode, stops, departures, plan. Tries API v6, then older versions on a 404.
+- `lib/openbus.ts`: live vehicles by map area or line, plus line names.
+- `app/api/*`: validated, CDN-cached routes. The browser never calls the data services directly, except for map tiles.
+- `app/api/health` and `/status`: checks each real data source.
+- `app/page.tsx`, `components/*`: map, stop board, planner, trip steps, Pay dialog, favourites.
+- `tests/mock-server.mjs`: stand-in for both data services. `tests/walkthrough.py`: browser walkthrough.
+
+## Assumptions to verify
+
+These come from reading source code and published schemas, not live responses.
+
+1. Transitous answers for Israel. Its feed list has a source named `Israel-MOT` that points to the ministry's GTFS file.
+2. Transitous `routeId` contains `Israel-MOT` and ends with the ministry's `route_id`.
+3. That `route_id` equals `siri_route__line_ref` in Open Bus. "Tap a line to see its buses" depends on it.
+4. Open Bus positions are only a few minutes old. The code looks back 10 minutes.
+5. Open Bus answers map-area queries within 20 seconds.
+6. OpenFreeMap's `bright` style has Hebrew names in `name:he`.
+7. The Android `intent://` links open HopOn (`co.hopon.client`) and Moovit (`com.tranzmate`), and both App Store links are right.
+
+---
+
+## Phase 1: Make it work on real data
+
+1. `npm install`, copy `.env.example` to `.env.local`, ask the owner for the `CONTACT` value, then `npm run dev`.
+2. Open `/status`. Fix each failing source, starting with trip planning.
+3. Check assumptions 1 to 6 with a few real requests. Save small, trimmed responses in `tests/fixtures/` and make the mock match them.
+4. If Open Bus is slow or stale, measure it first. Then try a smaller time window or area, or a query by snapshot. Report the typical age of a position.
+5. If assumption 3 is wrong, match lines by operator and line number, and say how reliable that is.
+6. Try real trips: Tel Aviv to Jerusalem, a short trip inside one city, a train trip, a light rail trip, and one with no result.
+
+**Done when:** every `/status` row is green, a real stop shows its real departures, tapping a line shows its real buses, and the position age is known.
+
+**If Transitous does not work for Israel:** stop and tell the owner. The alternative is our own MOTIS server fed with the ministry's GTFS and an Israel OpenStreetMap extract. `TRANSITOUS_URL` already allows the switch, but it needs a server outside Vercel.
+
+## Phase 2: Repository, tests and deployment
+
+1. Create the Git repository. Ask the owner for the GitHub account and repository name before pushing. It must be public, because Transitous requires open source.
+2. Port `tests/walkthrough.py` to Playwright Test in TypeScript, running against the mock.
+3. Add unit tests for `polyline.ts`, `lineRef()`, `destination()`, `box()` and vehicle de-duplication.
+4. Add a GitHub Action: type check, unit tests, build, walkthrough.
+5. Connect Vercel, set `CONTACT` and `NEXT_PUBLIC_SOURCE_URL`, deploy, and open `/status` on the live site.
+6. Have the owner install it on their phone and test location, the map and the Pay button (assumption 7).
+
+**Done when:** CI is green, the live `/status` is green, and the app opens from the phone's home screen.
+
+## Phase 3: Better arrival times
+
+Today the stop board mostly shows timetable times. Estimate real ones:
+
+1. For each upcoming departure, load its trip (stops, times, shape) from the MOTIS `trip` endpoint. Cache it.
+2. Match it to a bus by line reference and by `siri_ride__scheduled_start_time` against the trip's first departure.
+3. Project the bus position onto the shape. Interpolate the scheduled time at that point. The difference from `recorded_at_time` is the delay.
+4. Estimated arrival = scheduled time at the stop + delay. Drop buses that already passed the stop.
+5. Ignore positions older than 5 minutes, positions far from the shape, and unclear matches. Show the timetable time instead.
+6. Label the three cases differently: real time, estimate, timetable. Never show an estimate as real time.
+7. Log estimates against observed passing times for a few days and report the typical error.
+
+Keep the calculation in a pure function with unit tests: early, late, passed, not started, and a loop route.
+
+**Done when:** matched buses show an estimate with its label, the rest show the timetable, and the typical error is measured.
+
+**Then decide with the owner** whether it is good enough or whether to apply for the ministry feed.
+
+## Phase 4: Everyday comfort
+
+1. Favourite lines, shown at a favourite stop.
+2. Reorder and remove favourites; edit home and work.
+3. Sort trips by fastest, fewest transfers or least walking.
+4. "Earlier" and "later" trips, using the MOTIS page cursors.
+5. Share a trip as a link.
+6. Offline: open the app and favourites without a connection, and say clearly that times are missing.
+7. Dark mode, including a dark map style.
+8. Accessibility: screen reader labels, keyboard use, large text, contrast.
+
+**Done when:** each item works on a real iPhone and a real Android phone.
+
+## Phase 5: Fares and ride log
+
+1. Read the ministry's fare files at `https://gtfs.mot.gov.il/gtfsfiles/` and its GTFS documentation. Confirm the current fare rules before writing code.
+2. Show an estimated price per trip, marked as an estimate. Start with the regular fare, without discount profiles.
+3. Optional ride log with a monthly total, kept on the phone, with export and delete.
+4. Test whether HopOn or Moovit can open directly on the scan screen. Use only documented links.
+
+**Done when:** estimates match the official price for at least 10 varied trips.
+
+## Phase 6: Alerts, only if wanted
+
+1. Service disruptions, if Transitous returns alerts for Israel.
+2. "Get off soon" while the app is open. A web app cannot reliably follow location with the screen locked, so say so in the interface.
+3. "Time to leave" notifications need a scheduler and web push. Check what is free before proposing it.
+
+---
+
+## Not in scope
+
+Charging fares, scraping other apps, ads, analytics, user accounts, native apps.
+
+## Ask the owner before
+
+- pushing to GitHub, deploying, or making anything public
+- adding a paid service, an account or a database
+- contacting Transitous, Hasadna or the ministry
+- sending real public traffic to the free services
