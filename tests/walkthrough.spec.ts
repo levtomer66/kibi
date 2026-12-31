@@ -343,6 +343,42 @@ test("a ride is added to the log, counted, exported and deleted", async ({ page 
   await expect(page.getByText("היומן ריק")).toBeVisible();
 });
 
+test("the rider is told before each stop to get off at", async ({ page, context }) => {
+  await page.goto("/");
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  await page.locator(".trips button", { hasText: "57" }).click();   // a bus and then a train
+  const names = await page.locator(".steps small", { hasText: "יורדים ב" }).allInnerTexts();
+  const box = page.locator(".getoff");
+  await button(page, "התראה לפני הירידה").click();
+  await expect(box).toContainText("נודיע לפני הירידה");
+  await expect(box).toContainText("בקו ישר");
+  await expect(box.getByRole("alert")).toBeEmpty();
+  await noOverflow(page); await accessible(page);
+
+  const trip = await page.evaluate(async () => (await (await fetch("/api/plan?from=32.0765,34.776&to=31.784,35.206")).json()).trips.find((t: { transfers: number }) => t.transfers === 1));
+  const rides = trip.legs.filter((l: { mode: string }) => l.mode !== "WALK");
+  const at = (p: { lat: number; lon: number }) => context.setGeolocation({ latitude: p.lat, longitude: p.lon });
+  await at(rides[0].to);
+  await expect(box.getByRole("alert")).toContainText(rides[0].to.name);
+  expect(names[0]).toContain(rides[0].to.name);
+  await page.locator(".sheet").evaluate((e) => e.scrollTo(0, 9999));
+  await expect(box).toBeInViewport({ ratio: 1 });   // the alert stays in sight
+  await accessible(page);
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  await noOverflow(page);
+  await button(page, "ירדתי").click();
+  await expect(box.getByRole("alert")).toBeEmpty();
+  await expect(box).toContainText(rides[1].to.name);
+  await page.locator(".sheet header").getByRole("button", { name: "חזרה" }).click();   // it goes on along other screens
+  await at(rides[1].to);
+  await expect(box.getByRole("alert")).toContainText(rides[1].to.name);
+  await button(page, "ירדתי").click();
+  await expect(box).toContainText("הנסיעה הסתיימה");
+  await button(page, "סגירה").click();
+  await expect(box).toHaveCount(0);
+});
+
 test("without a connection the app and the favourites open, and say that times are missing", async ({ page, context }) => {
   await page.goto("/");
   await openStop(page);

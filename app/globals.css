@@ -80,6 +80,11 @@ a { color:inherit; }
 .filter { width:100%; min-height:44px; background:var(--pick); border-radius:10px; font-weight:550; margin-bottom:8px; }
 .buscard { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; padding:8px 12px; margin-bottom:12px; background:var(--bg); border-radius:12px; }
 
+.getoff { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:8px 12px; margin-bottom:12px; background:var(--pick); border-radius:12px; }
+.getoff > div { flex:1 1 9rem; min-width:0; overflow-wrap:anywhere; } .getoff .plain { min-width:44px; }
+.getoff + header, .buscard + header { margin-top:0; padding-top:0; }
+.getoff.near { position:sticky; top:0; z-index:3; background:var(--sun); color:#12263f; } .getoff.near small, .getoff.near .plain { color:#12263f; } .getoff.near strong { font-size:1.2rem; }
+
 .field { position:relative; margin-top:8px; }
 .field label { display:grid; grid-template-columns:3.7rem 1fr; align-items:center; background:var(--bg); border-radius:12px; padding-inline-start:14px; }
 .field label span { color:var(--soft); font-size:.92rem; }
@@ -105,7 +110,8 @@ a { color:inherit; }
 .legs { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; margin:6px 0 4px; }
 .walkbit { font-size:.88rem; color:var(--soft); }
 .fare { padding:10px 14px; margin-bottom:16px; background:var(--bg); border-radius:12px; }
-.steps li { display:grid; grid-template-columns:3rem 1fr; gap:32px; position:relative; padding-bottom:18px; }
+.steps li > div { min-width:0; overflow-wrap:anywhere; }
+.steps li { display:grid; grid-template-columns:3rem minmax(0,1fr); gap:32px; position:relative; padding-bottom:18px; }
 .steps time { font-variant-numeric:tabular-nums; font-weight:550; }
 .steps li::before { content:""; position:absolute; inset-inline-start:calc(3rem + 9px); top:9px; bottom:-7px; border-inline-start:4px solid var(--other-text); }
 .steps li::after { content:""; position:absolute; inset-inline-start:calc(3rem + 4px); top:5px; width:14px; height:14px; border-radius:50%; background:var(--card); border:3px solid var(--ink); }

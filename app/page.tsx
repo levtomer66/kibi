@@ -3,9 +3,11 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Badge from "@/components/Badge";
 import { EditFavourites, FavouriteStops } from "@/components/Favourites";
+import GetOff, { openSound } from "@/components/GetOff";
 import Pay from "@/components/Pay";
 import RideLog, { useRides } from "@/components/RideLog";
 import SearchField from "@/components/SearchField";
+import { isNow } from "@/lib/alight";
 import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, typicalAge, useOnline, useSaved } from "@/lib/client";
 import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
@@ -70,6 +72,7 @@ export default function Page() {
   const [paging, setPaging] = useState<"idle" | "earlier" | "later" | "failed">("idle");
   const [shared, setShared] = useState("");
   const [paying, setPaying] = useState(false);
+  const [alight, setAlight] = useState<{ trip: Trip; audio: AudioContext | null } | null>(null);
   const online = useOnline();
   const sheet = useRef<HTMLElement>(null);
   const shownView = useRef<View>("home");
@@ -244,6 +247,7 @@ export default function Page() {
       </div>
 
       <section ref={sheet} className={`sheet ${view}`} aria-label="תחנות ונסיעות">
+        {alight && <GetOff key={alight.trip.id} trip={alight.trip} audio={alight.audio} stop={() => setAlight(null)} />}
         {bus && (
           <div className="buscard">
             <Badge mode={bus.mode} line={bus.line} />
@@ -352,6 +356,7 @@ export default function Page() {
               </div></li>;
           })}
           <li className="end"><time>{clock(trip.end)}</time><div><strong>הגעתם{to ? ` אל ${to.name}` : ""}</strong></div></li></ol>
+          {ride && isNow(trip, Date.now()) && alight?.trip.id !== trip.id && <button className="secondary" onClick={() => { setAlight({ trip, audio: openSound() }); sheet.current?.scrollTo(0, 0); }}>התראה לפני הירידה</button>}
           {ride && <button className="secondary" aria-pressed={logged} onClick={toggleRide}>{logged ? "✓ ביומן הנסיעות" : "הוספה ליומן הנסיעות"}</button>}
           <p className="hint">הקישור לשיתוף כולל את נקודת המוצא ואת היעד.</p>
         </>}

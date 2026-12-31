@@ -151,6 +151,7 @@ automatic accessibility check does not replace trying a screen reader.
 
 1. Service disruptions. Transitous returns none for Israel (checked 2026-12-31: its ministry source is the timetable only). The ministry's special notices have them, in GTFS Realtime, with the same registration as SIRI SM.
 2. "Get off soon" while the app is open. A web app cannot reliably follow location with the screen locked, so say so in the interface.
+   (Done: `lib/alight.ts`, `components/GetOff.tsx`. Warns 500 m before a bus or light rail stop and 3 km before a train station, or earlier at high speed. Simulated only: try it on a real ride.)
 3. "Time to leave" notifications need a scheduler and web push. Check what is free before proposing it.
    Checked 2026-12-31: Vercel Queues delays a message by up to 7 days, and the free plan includes 1,000,000 operations a month. The message can carry the push address, so no database is needed. An iPhone gets it only when the app is on the home screen.
 

@@ -59,6 +59,8 @@ Run the app by hand against the mock instead of the real services:
 - The ministry writes destinations as `city_station`; `tidy()` cleans them.
 - One line can leave a stop for two destinations. `lineKey()` in `lib/client.ts` keeps them apart.
 - `public/sw.js` lets the app open offline, in production builds only. It must never keep `/api` answers: old times mislead.
+- "Get off soon" (`lib/alight.ts`) works only while the app is on the screen. An iPhone web app cannot vibrate, so it also makes a sound, which must be prepared in the tap that turns it on.
+- The ride log (`kibi:rides:v1`) keeps the names of stops only, never the rider's address. It is never sent anywhere.
 - A shared trip travels after the `#` of the link, so that places never reach a server log.
 - The map is last in the page, so that the keyboard reaches the panel first. `z-index` draws it behind.
 - Vercel Hobby functions stop after 300 seconds and cron jobs run at most once a day.
