@@ -12,6 +12,7 @@ const AREA_MINUTES = 12, LINE_MINUTES = 20;
 type RawLocation = {
   id: number; lat: number; lon: number; bearing: number | null; recorded_at_time: string;
   siri_route__line_ref: number; siri_route__operator_ref?: number; siri_ride__vehicle_ref?: string | null; siri_ride__id?: number;
+  siri_ride__scheduled_start_time?: string | null;
 };
 type RawRoute = { line_ref: number; route_short_name?: string; route_long_name?: string; agency_name?: string; route_type?: string };
 type LineInfo = { line: string; destination: string; agency: string; mode: string };
@@ -78,6 +79,7 @@ export async function liveVehicles(where: { box?: Box; lineRef?: string }): Prom
     return {
       id, lat: r.lat, lon: r.lon, bearing: r.bearing !== null && r.bearing >= 0 ? r.bearing : null, lineRef: ref, mode: info?.mode ?? "BUS",
       line: info?.line ?? "", destination: info?.destination ?? "", agency: info?.agency ?? "", recordedAt: r.recorded_at_time,
+      scheduledStart: r.siri_ride__scheduled_start_time ?? undefined,
     };
   });
 }

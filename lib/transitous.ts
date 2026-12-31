@@ -1,6 +1,6 @@
 import { getJson, inIsrael, UpstreamError, type Box } from "./http";
 import { decode } from "./polyline";
-import type { Departure, Leg, LegStop, Place, Stop, Trip } from "./types";
+import type { Departure, Leg, LegStop, Place, Stop, Trip, TripDetails, TripStop } from "./types";
 
 // Trip planning, stops, timetables and address search. To move to our own MOTIS
 // server later, point TRANSITOUS_URL at it: the API is the same.
@@ -28,7 +28,7 @@ async function call<T>(name: string, versions: string[], params: Record<string, 
   throw last;
 }
 
-type RawPlace = { name: string; lat: number; lon: number; stopId?: string; stopCode?: string; departure?: string; arrival?: string; scheduledDeparture?: string };
+type RawPlace = { name: string; lat: number; lon: number; stopId?: string; stopCode?: string; departure?: string; arrival?: string; scheduledDeparture?: string; scheduledArrival?: string };
 type RawRide = {
   mode: string; realTime: boolean; cancelled?: boolean; headsign?: string; tripTo?: { name: string }; agencyName?: string;
   routeId?: string; routeShortName?: string; displayName?: string; tripId?: string;
@@ -83,7 +83,7 @@ export async function departures(stopId: string): Promise<Departure[]> {
     return [{
       id: `${s.tripId ?? i}-${time}`, line: line(s), headsign: headsign(s), agency: s.agencyName ?? "", mode: s.mode,
       time, scheduled: s.place.scheduledDeparture ?? time, realTime: s.realTime,
-      cancelled: !!(s.cancelled || s.tripCancelled), lineRef: lineRef(s.routeId),
+      cancelled: !!(s.cancelled || s.tripCancelled), lineRef: lineRef(s.routeId), tripId: s.tripId,
     }];
   });
 }
@@ -104,4 +104,36 @@ export async function plan(from: string, to: string, time: string | null, arrive
       path: decode(l.legGeometry.points, l.legGeometry.precision),
     })),
   }));
+}
+
+// A trip id names one run on one day, and only timetable times are kept, so an
+// entry never goes stale. The limit only protects memory; the oldest go first.
+const TRIPS_KEPT = 500;
+const trips = new Map<string, Promise<TripDetails>>();
+
+/** One run of a line: every stop with its timetable times, and the shape. */
+export function tripDetails(tripId: string): Promise<TripDetails> {
+  const known = trips.get(tripId);
+  if (known) {
+    trips.delete(tripId); trips.set(tripId, known); // now the most recently used
+    return known;
+  }
+  const loading = loadTrip(tripId);
+  trips.set(tripId, loading);
+  if (trips.size > TRIPS_KEPT) trips.delete(trips.keys().next().value!);
+  // A failure must not be remembered.
+  loading.catch(() => { if (trips.get(tripId) === loading) trips.delete(tripId); });
+  return loading;
+}
+
+async function loadTrip(tripId: string): Promise<TripDetails> {
+  const raw = await call<{ legs: RawLeg[] }>("trip", ["v6", "v5"], { tripId, language: "he" });
+  // The answer can also hold a trip that the same vehicle runs before or after.
+  const leg = raw.legs.find((l) => l.tripId === tripId);
+  const start = leg?.from.scheduledDeparture;
+  if (!leg || !start) throw new UpstreamError("transitous", 502, "trip not found in the answer");
+  const stops = [leg.from, ...(leg.intermediateStops ?? []), leg.to].map((p): TripStop => ({
+    ...legStop(p), id: p.stopId, arrival: p.scheduledArrival, departure: p.scheduledDeparture,
+  }));
+  return { id: tripId, lineRef: lineRef(leg.routeId), start, stops, path: decode(leg.legGeometry.points, leg.legGeometry.precision) };
 }
