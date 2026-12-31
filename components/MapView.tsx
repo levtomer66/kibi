@@ -1,12 +1,54 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import * as maplibre from "maplibre-gl";
+import type { FeatureCollection } from "geojson";
 import { kind, kindColor, kindName } from "@/lib/client";
 import type { Box } from "@/lib/http";
 import type { Stop, Trip, Vehicle } from "@/lib/types";
 
-const STYLE = process.env.NEXT_PUBLIC_MAP_STYLE ?? "https://tiles.openfreemap.org/styles/bright";
-const empty = { type: "FeatureCollection" as const, features: [] };
+const fixedStyle = process.env.NEXT_PUBLIC_MAP_STYLE;
+const styleUrl = (dark: boolean) => fixedStyle ?? `https://tiles.openfreemap.org/styles/${dark ? "dark" : "bright"}`;
+const darkQuery = "(prefers-color-scheme: dark)";
+type Shapes = FeatureCollection;
+const empty: Shapes = { type: "FeatureCollection", features: [] };
+
+/** Our own layers, drawn above the background map in both themes. */
+const ownLayers: maplibre.LayerSpecification[] = [
+  { id: "route-case", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 9 } },
+  { id: "route-ride", type: "line", source: "route", filter: ["!", ["get", "walk"]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 5 } },
+  { id: "route-walk", type: "line", source: "route", filter: ["get", "walk"], layout: { "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 4, "line-dasharray": [0.1, 2] } },
+  { id: "stops", type: "circle", source: "stops", paint: {
+    "circle-radius": ["case", ["get", "active"], 10, 6], "circle-color": ["case", ["get", "active"], "#f2b705", "#fff"],
+    "circle-stroke-color": "#12263f", "circle-stroke-width": 2.5 } },
+  // An invisible larger circle makes stops easy to hit with a thumb.
+  { id: "stops-touch", type: "circle", source: "stops", paint: { "circle-radius": 18, "circle-opacity": 0 } },
+];
+
+/** OpenFreeMap's dark style is nearly black on black. These colours make its streets, water and railways visible. */
+const darkColors: Record<string, string> = {
+  background: "#131e2b", water: "#0b3350", waterway: "#0b3350", building: "#1a2737",
+  landcover_wood: "#17302a", landuse_park: "#17302a", landuse_residential: "#131e2b",
+  "aeroway-area": "#1a2737", "aeroway-runway": "#2c3b4e", "aeroway-taxiway": "#2c3b4e", road_area_pier: "#131e2b", road_pier: "#131e2b",
+  highway_path: "#29384a", highway_minor: "#2f3f53", highway_major_inner: "#3a4c62", highway_major_subtle: "#3a4c62", highway_major_casing: "#1a2737",
+  highway_motorway_inner: "#4a5f79", highway_motorway_subtle: "#4a5f79", highway_motorway_casing: "#1a2737",
+  railway: "#5b6f88", railway_minor: "#5b6f88", railway_transit: "#5b6f88",
+};
+
+/** Prepares a downloaded style: Hebrew names, plus our own layers. A new style replaces everything on the map, so they go in with it. */
+function prepare(style: maplibre.StyleSpecification, own: { route: Shapes; stops: Shapes }, recolor: boolean): maplibre.StyleSpecification {
+  const layers = style.layers.map((original): maplibre.LayerSpecification => {
+    let layer = original;
+    if (recolor) {
+      const color = darkColors[layer.id];
+      if (color) layer = { ...layer, paint: { ...layer.paint, [`${layer.type}-color`]: color } } as maplibre.LayerSpecification;
+      if (layer.type === "symbol") layer = { ...layer, paint: { ...layer.paint, "text-color": "#d5dfe9", "text-halo-color": "#0f1823", "text-halo-width": 1.5 } };
+    }
+    if (layer.type !== "symbol" || !JSON.stringify(layer.layout?.["text-field"] ?? "").includes("name")) return layer;
+    return { ...layer, layout: { ...layer.layout, "text-field": ["coalesce", ["get", "name:he"], ["get", "name"]] } };
+  });
+  return { ...style, layers: [...layers, ...ownLayers],
+    sources: { ...style.sources, route: { type: "geojson", data: own.route }, stops: { type: "geojson", data: own.stops } } };
+}
 
 type Props = {
   focus: { lat: number; lon: number; zoom: number } | null;
@@ -22,14 +64,17 @@ export default function MapView(props: Props) {
   const markers = useRef(new Map<string, maplibre.Marker>());
   const meMarker = useRef<maplibre.Marker | null>(null);
   const fitted = useRef<string | null>(null);
+  const shapes = useRef({ route: empty, stops: empty });
   const latest = useRef(props);
   latest.current = props;
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     maplibre.setWorkerUrl("/maplibre-worker.mjs");
+    const dark = window.matchMedia(darkQuery);
+    const themed = (isDark: boolean): maplibre.TransformStyleFunction => (_, next) => prepare(next, shapes.current, isDark && !fixedStyle);
     const m = new maplibre.Map({
-      container: holder.current!, style: STYLE, center: [34.7818, 32.0753], zoom: 14.5,
+      container: holder.current!, style: styleUrl(dark.matches), transformStyle: themed(dark.matches), center: [34.7818, 32.0753], zoom: 14.5,
       minZoom: 6, attributionControl: false /* credits are shown by the page */, dragRotate: false, pitchWithRotate: false,
     });
     map.current = m;
@@ -39,21 +84,6 @@ export default function MapView(props: Props) {
       latest.current.onMove({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, m.getZoom(), { lat: c.lat, lon: c.lng });
     };
     m.on("load", () => {
-      for (const layer of m.getStyle().layers) {
-        if (layer.type !== "symbol") continue;
-        const text = JSON.stringify(layer.layout?.["text-field"] ?? "");
-        if (text.includes("name")) m.setLayoutProperty(layer.id, "text-field", ["coalesce", ["get", "name:he"], ["get", "name"]]);
-      }
-      m.addSource("route", { type: "geojson", data: empty });
-      m.addSource("stops", { type: "geojson", data: empty });
-      m.addLayer({ id: "route-case", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 9 } });
-      m.addLayer({ id: "route-ride", type: "line", source: "route", filter: ["!", ["get", "walk"]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 5 } });
-      m.addLayer({ id: "route-walk", type: "line", source: "route", filter: ["get", "walk"], layout: { "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 4, "line-dasharray": [0.1, 2] } });
-      m.addLayer({ id: "stops", type: "circle", source: "stops", paint: {
-        "circle-radius": ["case", ["get", "active"], 10, 6], "circle-color": ["case", ["get", "active"], "#f2b705", "#fff"],
-        "circle-stroke-color": "#12263f", "circle-stroke-width": 2.5 } });
-      // An invisible larger circle makes stops easy to hit with a thumb.
-      m.addLayer({ id: "stops-touch", type: "circle", source: "stops", paint: { "circle-radius": 18, "circle-opacity": 0 } });
       setReady(true);
       report();
     });
@@ -69,8 +99,16 @@ export default function MapView(props: Props) {
     m.on("mouseenter", "stops-touch", () => { m.getCanvas().style.cursor = "pointer"; });
     m.on("mouseleave", "stops-touch", () => { m.getCanvas().style.cursor = ""; });
     m.on("moveend", report);
-    return () => { m.remove(); map.current = null; markers.current.clear(); meMarker.current = null; };
+    const follow = () => { if (!fixedStyle) m.setStyle(styleUrl(dark.matches), { transformStyle: themed(dark.matches) }); };
+    dark.addEventListener("change", follow);
+    return () => { dark.removeEventListener("change", follow); m.remove(); map.current = null; markers.current.clear(); meMarker.current = null; };
   }, []);
+
+  /** Kept in `shapes` too, so that a style loaded later starts with the same stops and route. */
+  const draw = (id: "route" | "stops", data: Shapes) => {
+    shapes.current[id] = data;
+    map.current?.getSource<maplibre.GeoJSONSource>(id)?.setData(data);
+  };
 
   const { focus, me, stops, stop, vehicles, trip, fitLine } = props;
 
@@ -91,15 +129,14 @@ export default function MapView(props: Props) {
   useEffect(() => {
     if (!ready) return;
     const shown = stop && !stops.some((s) => s.id === stop.id) ? [...stops, stop] : stops;
-    (map.current!.getSource("stops") as maplibre.GeoJSONSource).setData({ type: "FeatureCollection", features: shown.map((s) => ({
+    draw("stops", { type: "FeatureCollection", features: shown.map((s) => ({
       type: "Feature", properties: { id: s.id, active: s.id === stop?.id }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } })) });
   }, [ready, stops, stop]);
 
   useEffect(() => {
     if (!ready) return;
-    const source = map.current!.getSource("route") as maplibre.GeoJSONSource;
-    if (!trip) { source.setData(empty); return; }
-    source.setData({ type: "FeatureCollection", features: trip.legs.filter((l) => l.path.length > 1).map((l) => ({
+    if (!trip) { draw("route", empty); return; }
+    draw("route", { type: "FeatureCollection", features: trip.legs.filter((l) => l.path.length > 1).map((l) => ({
       type: "Feature", properties: { walk: l.mode === "WALK", color: kindColor[kind(l.mode)] }, geometry: { type: "LineString", coordinates: l.path } })) });
     const points = trip.legs.flatMap((l) => l.path);
     if (!points.length) return;
