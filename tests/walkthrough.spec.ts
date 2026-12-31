@@ -379,6 +379,71 @@ test("the rider is told before each stop to get off at", async ({ page, context 
   await expect(box).toHaveCount(0);
 });
 
+test("a reminder to leave is set, shown as a notification, and cancelled", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation", "notifications"]);
+  // The browser's push service and Vercel's queue are outside this computer, so both are played here.
+  await page.addInitScript(() => {
+    let live = false;
+    const address = { endpoint: "https://fcm.googleapis.com/fcm/send/test", unsubscribe: async () => { live = false; return true; } };
+    PushManager.prototype.subscribe = async () => { live = true; return address as unknown as PushSubscription; };
+    PushManager.prototype.getSubscription = async () => (live ? address as unknown as PushSubscription : null);
+    Notification.requestPermission = async () => "granted";
+  });
+  const sent: { address: string; at: number }[] = [];
+  let broken = true;
+  await page.route("**/api/remind", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { key: "BA" } });
+    if (broken) return route.fulfill({ status: 502, json: {} });
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ok: true } });
+  });
+  // The mock's trips leave in 2 minutes, which is too soon for a reminder.
+  await page.route("**/api/plan?*", async (route) => {
+    const text = await (await route.fetch()).text();
+    await route.fulfill({ contentType: "application/json", body: text.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, (t) => new Date(Date.parse(t) + 36e5).toISOString()) });
+  });
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  await page.locator(".trips button", { hasText: "1:11" }).click();
+  await button(page, "10 דק׳ לפני").click();
+  await expect(page.getByText("לא הצלחנו לקבוע תזכורת")).toBeVisible();
+  await noOverflow(page); await accessible(page);
+  broken = false;
+  await button(page, "10 דק׳ לפני").click();
+  await expect(page.locator(".getoff")).toContainText("תזכורת ב־");
+  expect(Object.keys(sent[0]).sort()).toEqual(["address", "at"]);   // nothing about the trip
+  const minutes = (sent[0].at - Date.now()) / 60000;
+  expect(minutes).toBeGreaterThan(50); expect(minutes).toBeLessThan(53);
+
+  // The signal arrives, as it would from the push service.
+  const cdp = await context.newCDPSession(page);
+  const id = new Promise<string>((done) => cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => { const r = e.registrations.find((x) => x.scopeURL.includes("localhost")); if (r) done(r.registrationId); }));
+  await cdp.send("ServiceWorker.enable");
+  await cdp.send("ServiceWorker.deliverPushMessage", { origin: new URL(page.url()).origin, registrationId: await id, data: "" });
+  const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title} | ${n.body}`));
+  await expect.poll(shown).toHaveLength(1);
+  expect((await shown())[0]).toMatch(/^יוצאים בעוד 6\d דקות \| יציאה ב־\d\d:\d\d לפי הלוח אל תחנה מרכזית ירושלים\. אוטובוס 480 ב־/);
+
+  await page.reload();
+  await expect(page.locator(".getoff")).toContainText("אוטובוס 480");   // on the home screen
+  await noOverflow(page); await accessible(page);
+  await button(page, "ביטול התזכורת").click();
+  await expect(page.locator(".getoff")).toHaveCount(0);
+  await page.reload();
+  await expect(button(page, "לאן נוסעים?")).toBeVisible();
+  await expect(page.locator(".getoff")).toHaveCount(0);
+});
+
+test("the server refuses reminders that it cannot or should not keep", async ({ request }) => {
+  expect((await request.get("/api/remind")).status()).toBe(200);
+  const at = Date.now() + 6e5, address = "https://fcm.googleapis.com/fcm/send/x", same = { "sec-fetch-site": "same-origin" };
+  expect((await request.post("/api/remind", { data: { address, at } })).status()).toBe(403);
+  expect((await request.post("/api/remind", { data: { address: "https://example.com/", at }, headers: same })).status()).toBe(400);
+  expect((await request.post("/api/remind", { data: { address, at: 5 }, headers: same })).status()).toBe(400);
+});
+
 test("without a connection the app and the favourites open, and say that times are missing", async ({ page, context }) => {
   await page.goto("/");
   await openStop(page);

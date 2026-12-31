@@ -80,6 +80,7 @@ a { color:inherit; }
 .filter { width:100%; min-height:44px; background:var(--pick); border-radius:10px; font-weight:550; margin-bottom:8px; }
 .buscard { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; padding:8px 12px; margin-bottom:12px; background:var(--bg); border-radius:12px; }
 
+.remind { margin-top:16px; }
 .getoff { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:8px 12px; margin-bottom:12px; background:var(--pick); border-radius:12px; }
 .getoff > div { flex:1 1 9rem; min-width:0; overflow-wrap:anywhere; } .getoff .plain { min-width:44px; }
 .getoff + header, .buscard + header { margin-top:0; padding-top:0; }

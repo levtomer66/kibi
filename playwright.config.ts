@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 
 // Not the everyday ports, so a walkthrough can run next to `npm run dev`.
@@ -5,6 +6,8 @@ const appPort = process.env.APP_PORT ?? "3111", mockPort = process.env.MOCK_PORT
 const app = `http://localhost:${appPort}`, mock = `http://localhost:${mockPort}`;
 process.env.MOCK_URL = mock;   // read by the tests
 
+// A key made for this run only. Nothing is sent with it.
+const PUSH_KEY = JSON.stringify(generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }));
 const start = `npm run start -- -p ${appPort}`;
 
 export default defineConfig({
@@ -37,7 +40,7 @@ export default defineConfig({
       // CI has just built the app in its own step. Locally, build again so the test never runs on old code.
       command: process.env.CI ? start : `npm run build && ${start}`,
       url: `${app}/status`, timeout: 180000, reuseExistingServer: false,
-      env: { TRANSITOUS_URL: mock, OPENBUS_URL: mock, CONTACT: "walkthrough", NEXT_PUBLIC_MAP_STYLE: "https://tiles.openfreemap.org/styles/bright" },
+      env: { TRANSITOUS_URL: mock, OPENBUS_URL: mock, CONTACT: "walkthrough", PUSH_KEY, NEXT_PUBLIC_MAP_STYLE: "https://tiles.openfreemap.org/styles/bright" },
     },
   ],
 });

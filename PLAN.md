@@ -154,6 +154,7 @@ automatic accessibility check does not replace trying a screen reader.
    (Done: `lib/alight.ts`, `components/GetOff.tsx`. Warns 500 m before a bus or light rail stop and 3 km before a train station, or earlier at high speed. Simulated only: try it on a real ride.)
 3. "Time to leave" notifications need a scheduler and web push. Check what is free before proposing it.
    Checked 2026-12-31: Vercel Queues delays a message by up to 7 days, and the free plan includes 1,000,000 operations a month. The message can carry the push address, so no database is needed. An iPhone gets it only when the app is on the home screen.
+   (Built: `lib/push.ts`, `lib/reminder.ts`, `components/Remind.tsx`, `app/api/remind`, `app/api/queues/remind`. One reminder at a time, up to 6.9 days ahead, by the timetable. Still to do: receive one on a real phone.)
 
 **Decided on 2026-12-31:** the owner wants all three. Order: 2, 3, then 1 when the ministry answers.
 

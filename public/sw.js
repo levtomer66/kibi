@@ -10,7 +10,7 @@ self.addEventListener("install", (e) => {
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
-    for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+    for (const name of await caches.keys()) if (name.startsWith("kibi-app-") && name !== CACHE) await caches.delete(name);
     await self.clients.claim();
   })());
 });
@@ -42,6 +42,25 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   if (isBuildFile(url)) e.respondWith(buildFile(e.request));
   else if (FIXED.includes(url.pathname)) e.respondWith(newest(e.request, url.pathname));
+});
+
+// "Time to leave". The signal is empty: the text was kept on this phone when the rider set the reminder.
+self.addEventListener("push", (e) => {
+  e.waitUntil((async () => {
+    let r = null;
+    try { r = await (await (await caches.open("kibi-reminder")).match("/reminder"))?.json(); } catch {}
+    // A phone may take the permission away if a signal shows nothing, so always show something.
+    const minutes = r ? Math.round((r.leave - Date.now()) / 60000) : 0;
+    const title = !r ? "הגיע הזמן לצאת" : minutes > 1 ? `יוצאים בעוד ${minutes} דקות` : "יוצאים עכשיו";
+    await self.registration.showNotification(title, { body: r?.body ?? "", lang: "he", dir: "rtl", icon: "/icon-192.png", tag: "leave", requireInteraction: true, vibrate: [300, 150, 300] });
+  })());
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const open = (await self.clients.matchAll({ type: "window" }))[0];
+    return open ? open.focus() : self.clients.openWindow("/");
+  })());
 });
 
 self.addEventListener("message", (e) => {

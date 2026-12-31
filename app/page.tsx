@@ -5,6 +5,7 @@ import Badge from "@/components/Badge";
 import { EditFavourites, FavouriteStops } from "@/components/Favourites";
 import GetOff, { openSound } from "@/components/GetOff";
 import Pay from "@/components/Pay";
+import Remind, { ReminderSet } from "@/components/Remind";
 import RideLog, { useRides } from "@/components/RideLog";
 import SearchField from "@/components/SearchField";
 import { isNow } from "@/lib/alight";
@@ -12,6 +13,7 @@ import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, sheke
 import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
 import type { Box } from "@/lib/http";
+import { useReminder } from "@/lib/reminder";
 import { byMonth, monthOf, rideOf } from "@/lib/rides";
 import { readShared, shareLink } from "@/lib/share";
 import { mergeTrips, sortTrips, walkMinutes, type Order } from "@/lib/trips";
@@ -47,6 +49,7 @@ const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 6
 export default function Page() {
   const [saved, save] = useSaved();
   const [rides, changeRides] = useRides();
+  const reminding = useReminder();
   const [view, setView] = useState<View>("home");
   const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
   const [noLocation, setNoLocation] = useState(false);
@@ -259,6 +262,7 @@ export default function Page() {
 
         {view === "home" && <>
           <h1 className="sr" tabIndex={-1}>סע לקיבינימט</h1>
+          <ReminderSet {...reminding} />
           <button className="where" onClick={() => planTo(null)}>לאן נוסעים?</button>
           <div className="chips">{pinned("home", "הבית")}{pinned("work", "העבודה")}</div>
           <div className="titlerow"><h2>התחנות שלי</h2><button className="plain" onClick={() => setView("edit")}>עריכה</button></div>
@@ -356,6 +360,7 @@ export default function Page() {
               </div></li>;
           })}
           <li className="end"><time>{clock(trip.end)}</time><div><strong>הגעתם{to ? ` אל ${to.name}` : ""}</strong></div></li></ol>
+          <Remind key={trip.id} trip={trip} to={to?.name ?? ""} {...reminding} />
           {ride && isNow(trip, Date.now()) && alight?.trip.id !== trip.id && <button className="secondary" onClick={() => { setAlight({ trip, audio: openSound() }); sheet.current?.scrollTo(0, 0); }}>התראה לפני הירידה</button>}
           {ride && <button className="secondary" aria-pressed={logged} onClick={toggleRide}>{logged ? "✓ ביומן הנסיעות" : "הוספה ליומן הנסיעות"}</button>}
           <p className="hint">הקישור לשיתוף כולל את נקודת המוצא ואת היעד.</p>
