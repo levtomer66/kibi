@@ -45,6 +45,11 @@ passing roughly 720 trip searches a day. Policy: https://transitous.org/api/
   does not predict arrivals from bus positions yet.
 - Without a connection the app opens with the saved favourites, but without times or a map.
 - Bus positions are about 8 to 14 minutes old when they reach the app. The map says so.
+- Prices are estimates for the regular fare, by the straight line between stops. They were checked on
+  31 December 2026, and trips from 25 January 2027 say that the price may have changed. They can be wrong
+  close to 15, 40, 75, 120 or 225 km, on trains between towns with several stations, and when paying by
+  bank card, which has no free transfer. Rules and sources: `docs/fares.md`.
+- Cancelled rides, shared taxis and most rides in the Arava north of Eilat have no price.
 - Fares cannot be charged here: only ministry-approved apps can. The payment
   button opens one of them.
 

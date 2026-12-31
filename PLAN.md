@@ -139,11 +139,13 @@ automatic accessibility check does not replace trying a screen reader.
 ## Phase 5: Fares and ride log
 
 1. Read the ministry's fare files at `https://gtfs.mot.gov.il/gtfsfiles/` and its GTFS documentation. Confirm the current fare rules before writing code.
-2. Show an estimated price per trip, marked as an estimate. Start with the regular fare, without discount profiles.
+2. ~~Show an estimated price per trip, marked as an estimate.~~ Done: `lib/fares.ts`, regular fare only, without discount profiles. Trains use the straight line, like the ministry's planner. In the Arava north of Eilat most rides show no price, because the exact edge of the area without VAT is not in the app.
 3. Optional ride log with a monthly total, kept on the phone, with export and delete.
 4. Test whether HopOn or Moovit can open directly on the scan screen. Use only documented links.
 
-**Done when:** estimates match the official price for at least 10 varied trips.
+**Done when:** estimates match the official price for at least 10 varied trips. Done for prices: all 19 examples in `docs/fares.md` match, in `tests/unit/fares.test.ts`. For the trips with a change the stop of the change is our assumption.
+
+**Before 25 January 2027:** check the ministry's price table again and update `PRICES` in `lib/fares.ts`. Trips from that day on already say that the price may have changed.
 
 ## Phase 6: Alerts, only if wanted
 

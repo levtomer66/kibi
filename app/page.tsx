@@ -6,6 +6,7 @@ import { EditFavourites, FavouriteStops } from "@/components/Favourites";
 import Pay from "@/components/Pay";
 import SearchField from "@/components/SearchField";
 import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, typicalAge, useOnline, useSaved } from "@/lib/client";
+import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
 import type { Box } from "@/lib/http";
 import { readShared, shareLink } from "@/lib/share";
@@ -18,6 +19,24 @@ type When = "now" | "depart" | "arrive";
 const HERE = "המיקום שלי";
 const orders: [Order, string][] = [["time", "שעה"], ["fast", "מהיר"], ["changes", "החלפות"], ["walk", "הליכה"]];
 const changes = (t: Trip) => t.legs.every((l) => l.mode === "WALK") ? "כל הדרך ברגל" : t.transfers === 0 ? "בלי החלפות" : t.transfers === 1 ? "החלפה אחת" : `${t.transfers} החלפות`;
+
+const shekels = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)}\u00a0₪`;
+/** 2026-12-31 as 31.12.2026. */
+const dateText = (iso: string) => iso.split("-").reverse().map(Number).join(".");
+
+/** The estimated price on the trip screen, with what the rider has to know about it. */
+function FareNote({ trip }: { trip: Trip }) {
+  if (trip.legs.every((l) => l.mode === "WALK")) return null;
+  const fare = estimateFare(trip.legs);
+  if (!fare) return <p className="fare">אין לנו הערכת מחיר לנסיעה הזאת.</p>;
+  return <div className="fare">
+    <strong>מחיר משוער: {shekels(fare.total)}</strong>
+    <small>תעריף רגיל, בלי הנחות. המחירים נבדקו ב־{dateText(PRICES.checked)}.</small>
+    {fare.mayHaveChanged && <small className="warn">ב־{dateText(PRICES.mayChangeOn)} תוכנן עדכון מחירים, אז ייתכן שהמחיר השתנה.</small>}
+    {fare.cheaperDay !== undefined && <small>חופשי יומי עולה פחות: {shekels(fare.cheaperDay)}.</small>}
+    {fare.rides.some((r) => r.price === 0) && <small>כולל מעבר חינם. בתשלום בכרטיס אשראי אין מעבר חינם.</small>}
+  </div>;
+}
 
 /** datetime-local has no time zone, so the phone's own is used. */
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -289,11 +308,12 @@ export default function Page() {
           {!!trips && trips.length > 1 && <div className="when four" role="group" aria-label="סידור המסלולים לפי">
             {orders.map(([k, t]) => <button key={k} aria-pressed={order === k} onClick={() => setOrder(k)}>{t}</button>)}</div>}
           {trips && pages?.earlier && <button className="plain page" disabled={paging === "earlier" || paging === "later"} onClick={() => more("earlier")}>{paging === "earlier" ? "מחפשים…" : "מוקדם יותר"}</button>}
-          <ul className="rows trips">{trips && sortTrips(trips, order).map((t) => <li key={t.id}><button onClick={() => { setTrip(t); setLine(null); setShared(""); setView("trip"); }}>
+          <ul className="rows trips">{trips && sortTrips(trips, order).map((t) => { const fare = estimateFare(t.legs); return <li key={t.id}><button onClick={() => { setTrip(t); setLine(null); setShared(""); setView("trip"); }}>
             <span className="line1"><strong>{duration(t.minutes)}</strong><span>{clock(t.start)} – {clock(t.end)}</span></span>
             <span className="legs">{t.legs.map((l, i) => l.mode === "WALK" ? <span key={i} className="walkbit">{l.minutes} דק׳ הליכה</span> : <Badge key={i} mode={l.mode} line={l.line} />)}</span>
             <small>{changes(t)}{walkMinutes(t) > 0 && t.transfers > 0 && ` · ${walkMinutes(t)} דק׳ הליכה בסך הכול`}</small>
-          </button></li>)}</ul>
+            {fare && <small>מחיר משוער: {shekels(fare.total)}, תעריף רגיל{fare.mayHaveChanged && <span className="warn"> · ייתכן שהשתנה</span>}{fare.cheaperDay !== undefined && ` · חופשי יומי: ${shekels(fare.cheaperDay)}`}</small>}
+          </button></li>; })}</ul>
           {paging === "failed" && <p className="note" role="alert">לא הצלחנו לטעון עוד מסלולים. כדאי לנסות שוב.</p>}
           {trips && pages?.later && <button className="plain page" disabled={paging === "earlier" || paging === "later"} onClick={() => more("later")}>{paging === "later" ? "מחפשים…" : "מאוחר יותר"}</button>}
         </>}
@@ -302,6 +322,7 @@ export default function Page() {
           <header><button className="plain" onClick={() => { setTrip(null); setLine(null); setView("plan"); }}>חזרה</button>
             <div><h1 tabIndex={-1}>{duration(trip.minutes)}</h1><small>{clock(trip.start)} – {clock(trip.end)}</small></div><button className="plain" onClick={() => share(trip)}>שיתוף</button></header>
           <p className="shared" role="status">{shared}</p>
+          <FareNote trip={trip} />
           <ol className="steps">{trip.legs.map((l, i) => {
             const last = i === trip.legs.length - 1;
             return <li key={i} className={kind(l.mode)}>
