@@ -2,31 +2,28 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Badge from "@/components/Badge";
+import Cube from "@/components/Cube";
 import Ruler from "@/components/Ruler";
 import SearchField from "@/components/SearchField";
-import { api, clock, lineKey, minutesUntil, passed, source, useEstimates, wait, withEstimates, type FavLine, type Save, type Saved } from "@/lib/client";
+import { api, clock, lineKey, minutesUntil, passed, source, useEstimates, withEstimates, type FavLine, type Save, type Saved } from "@/lib/client";
 import { collapseThen, reflow } from "@/components/ux";
 import { removeLine, removeStop } from "@/lib/undo";
 import type { Departure, Place, Stop } from "@/lib/types";
 
-const when = (d: Departure) => {
-  const m = minutesUntil(d.time);
-  if (d.cancelled) return `${clock(d.time)} בוטל`;
-  return m < 60 ? wait(d) : clock(d.time);
-};
-
 function Line({ line, board }: { line: FavLine; board: Departure[] | "failed" | undefined }) {
   const next = Array.isArray(board) ? board.filter((d) => lineKey(d) === lineKey(line) && !passed(d) && minutesUntil(d.time) >= -1).slice(0, 2) : [];
-  const text = board === undefined ? "טוענים…" : board === "failed" ? "אין זמנים כרגע" : next.length ? next.map(when).join(", ") : "אין יציאה קרובה";
+  const text = board === undefined ? "טוענים…" : board === "failed" ? "אין זמנים כרגע" : next.length ? "" : "אין יציאה קרובה";
   return (
     <span className="favline"><Badge mode={line.mode} line={line.line} /><span className="to">{line.headsign}</span>
-      <span className="time">{text}{next.length > 0 && <small className={next[0].realTime ? "live" : ""}>{next[0].estimate ? "הערכה" : source(next[0])}</small>}</span>
+      <span className="time">{text}{next.length > 0 && <span className="cubes">{next.map((d) => d.cancelled ? <span key={d.id}>{clock(d.time)} <span className="off">בוטל</span></span> : <Cube key={d.id} departure={d} />)}</span>}{next.length > 0 && <small className={next[0].realTime ? "live" : ""}>{next[0].estimate ? "הערכה" : source(next[0])}</small>}</span>
     </span>
   );
 }
 
 /** Lines shown in full for one stop, so that the search button stays on the screen. */
 const MOST = 3;
+/** Squares for a stop without chosen lines: as many as fit in one row. */
+const NEXT = 4;
 
 /** The rider's stops, with the next times. The first one stands above the search button (`children`), the others below it. */
 export function FavouriteStops({ saved, onOpen, children }: { saved: Saved; onOpen: (s: Stop) => void; children: React.ReactNode }) {
@@ -54,6 +51,7 @@ export function FavouriteStops({ saved, onOpen, children }: { saved: Saved; onOp
     return <li key={s.id} className="card"><button onClick={() => onOpen(s)}>
       <span className="stopname"><strong>{s.name}</strong>{s.code && <small>תחנה {s.code}</small>}</span>
       {ids.split("\n").includes(s.id) && (Array.isArray(board) ? <Ruler departures={shown} /> : board === "failed" ? !lines.length && <span className="note">אין זמנים כרגע</span> : <span className="ruler ux-skel" aria-hidden />)}
+      {!lines.length && <span className="next">{shown.filter((d) => !d.cancelled && !passed(d) && minutesUntil(d.time) >= -1).slice(0, NEXT).map((d) => <span key={d.id}><Badge mode={d.mode} line={d.line} /><Cube departure={d} /></span>)}</span>}
       {lines.slice(0, MOST).map((l) => <Line key={lineKey(l)} line={l} board={board} />)}
       {lines.length > MOST && <small>ועוד {lines.length - MOST === 1 ? "קו אחד" : `${lines.length - MOST} קווים`}</small>}
     </button></li>;

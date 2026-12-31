@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { estimates, startOf } from "@/lib/arrivals";
-import { wait } from "@/lib/client";
+import { wait, waitShort } from "@/lib/client";
 import { withEstimates } from "@/lib/merge";
 import type { Departure } from "@/lib/types";
 import { fixture } from "./fixture";
@@ -35,7 +35,12 @@ test("an estimate is told as a range, and never as an exact time", (t) => {
   assert.equal(told("10:05:00", "10:05:10"), "כ־5 דק׳");
   assert.equal(told("10:00:00", "10:01:00"), "עכשיו");
   assert.equal(told("10:40:00", "11:10:00"), "מעל 40 דק׳");
+  assert.equal(told("10:09:00", "10:40:00"), "מעל 9 דק׳");
+  assert.equal(told("10:00:00", "10:40:00"), "בקרוב");
   assert.equal(wait(dep("a", "10:05:00")), "5 דק׳");
+  const square = (from: string, latest?: string) => waitShort(dep("a", from, latest ? { estimate: { from: at("09:50:00"), latest: at(latest) } } : {})).text;
+  assert.deepEqual([square("10:05:00"), square("10:00:00"), square("11:30:00"), square("10:05:00", "10:12:00"), square("10:00:00", "10:04:00"), square("10:09:00", "11:04:00"), square("10:00:00", "10:01:00")],
+    ["5", "עכשיו", "13:30", "5–12", "0–4", "9+", "עכשיו"]);
 });
 
 test("a real trip gets an estimate at a stop, and one trip is loaded, not all", async (t) => {

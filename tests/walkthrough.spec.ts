@@ -193,7 +193,7 @@ test("one line with two destinations gives two favourites", async ({ page }) => 
   await button(page, "חזרה").click();
   await expect(page.locator(".favline")).toHaveCount(1);
   await expect(page.locator(".favline")).toContainText("בת ים");
-  await expect(page.locator(".favline .time")).toHaveText(/^\d דק׳לפי הלוח$/);   // one time, not both
+  await expect(page.locator(".favline .cube")).toHaveCount(1);   // one time, not both
 });
 
 test("favourites can be reordered and removed, and home can be set and cleared", async ({ page }) => {
@@ -612,10 +612,14 @@ test("estimated times are shown as a range, with their own label", async ({ page
   await expect(page.locator(".board li.guess")).toHaveCount(2);
   await expect(page.locator(".board li").first()).toContainText(/62.*הערכה, בלוח.*עד 4 דק׳/);
   await expect(page.locator(".board li.guess").nth(1)).toContainText(/6–13 דק׳/);
+  await expect(page.locator(".board .cube.guess b")).toHaveText(["0–4", "6–13"]);
+  await expect(page.locator(".board .cube:not(.guess) b").first()).toHaveText(/^\d+$/);
+  await expect(page.locator(".board .cube b").first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");   // not the look of a bus on the map
   await noOverflow(page); await accessible(page);
   await button(page, "שמירה").click();
   await button(page, "חזרה").click();
   await expect(page.locator(".ruler b.guess")).toHaveCount(2);
+  await expect(page.locator(".next .cube").first().locator("b")).toHaveText("0–4");
   await expect(page.locator(".favs .key")).toContainText("מקווקו: הערכה");
   await noOverflow(page); await accessible(page);
 });

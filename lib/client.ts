@@ -92,8 +92,17 @@ export const passed = (d: Departure) => !!d.estimate && "passed" in d.estimate;
 export function wait(d: Departure): string {
   const m = minutesUntil(d.time), last = d.estimate && "latest" in d.estimate ? minutesUntil(d.estimate.latest) : m;
   if (last <= Math.max(1, m)) return m <= 0 ? "עכשיו" : `${d.estimate ? "כ־" : ""}${duration(m)}`;
-  if (m <= 0) return `עד ${duration(last)}`;
-  return last < 60 ? `${m}–${last} דק׳` : `מעל ${duration(m)}`;
+  if (m <= 0 && !tooWide(0, last)) return `עד ${duration(last)}`;
+  if (m <= 0) return "בקרוב";
+  return tooWide(m, last) ? `מעל ${duration(m)}` : `${m}–${last} דק׳`;
+}
+/** A range like "9 to 64 minutes" says no more than "over 9". */
+const tooWide = (from: number, to: number) => to >= 60 || to - from > 20;
+/** The same for a small square: a number or a range, and whether it counts minutes. */
+export function waitShort(d: Departure): { text: string; minutes: boolean } {
+  const m = Math.max(0, minutesUntil(d.time)), last = d.estimate && "latest" in d.estimate ? minutesUntil(d.estimate.latest) : m;
+  if (last <= Math.max(1, m)) return m === 0 ? { text: "עכשיו", minutes: false } : m < 60 ? { text: `${m}`, minutes: true } : { text: clock(d.time), minutes: false };
+  return { text: tooWide(m, last) ? `${m}+` : `${m}–${last}`, minutes: true };
 }
 
 export type Kind = "walk" | "bus" | "rail" | "tram" | "other";

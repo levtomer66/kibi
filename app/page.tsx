@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import Badge from "@/components/Badge";
 import { EditFavourites, FavouriteStops } from "@/components/Favourites";
 import GetOff, { openSound } from "@/components/GetOff";
+import Cube from "@/components/Cube";
 import Kibi, { KibiSays } from "@/components/Kibi";
 import Pay from "@/components/Pay";
 import Remind, { ReminderSet } from "@/components/Remind";
@@ -15,7 +16,7 @@ import Typed from "@/components/Typed";
 import TripBar, { AxisTimes } from "@/components/TripBar";
 import { GlideIndicator, pulse, reflow, SwapIcon, toast } from "@/components/ux";
 import { isNow } from "@/lib/alight";
-import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, passed, source, typicalAge, useEstimates, wait as waitText, withEstimates, useOnline, useSaved } from "@/lib/client";
+import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, passed, source, typicalAge, useEstimates, withEstimates, useOnline, useSaved } from "@/lib/client";
 import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
 import type { Box } from "@/lib/http";
@@ -344,7 +345,7 @@ export default function Page() {
               <div className={on ? "card on" : "card"}><button disabled={!d.lineRef} aria-pressed={on} className="dep" onClick={() => d.lineRef && setLine({ ref: d.lineRef, name: d.line })}>
                 <Badge mode={d.mode} line={d.line} />
                 <span className="to"><strong>{d.headsign}</strong><small>{d.agency && !d.estimate && `${d.agency} · `}<span className={d.realTime ? "live" : ""}>{source(d)}</span></small></span>
-                <span className="time">{d.cancelled ? <strong className="off">בוטל</strong> : <strong>{passed(d) ? "עבר" : waitText(d)}</strong>}</span>
+                <span className="time">{d.cancelled ? <strong className="off">בוטל</strong> : passed(d) ? <strong>עבר</strong> : <Cube departure={d} />}</span>
               </button>
               <button className="star" aria-pressed={lineSaved(d)} aria-label={`מועדפים: ${d.line && `קו ${d.line} `}לכיוון ${d.headsign}`} onClick={(e) => { pulse(e.currentTarget); toggleLine(d); }}><SwapIcon on={lineSaved(d)} off="☆" onIcon="★" /></button></div></li>;
           })}</ul></div>}
