@@ -8,14 +8,19 @@ MapLibre. Read `PLAN.md` first: it has the phases, decisions and open assumption
     npm install
     npm run dev
     npm run typecheck
+    npm test                            # unit tests, on the real responses in tests/fixtures
     npm run build
+    npm run walkthrough                 # builds, then drives Google Chrome against the mock
 
-Run against the mock instead of the real services:
+The walkthrough starts its own servers: the app on port 3111 and the mock on 4011.
+Change them with `APP_PORT` and `MOCK_PORT`. Screenshots are in `test-results/`.
+With `CI=1` it uses Playwright's own Chromium and the existing build.
 
-    node tests/mock-server.mjs          # port 4001
+Run the app by hand against the mock instead of the real services:
+
+    node tests/mock-server.mjs          # port 4001, or set MOCK_PORT
     TRANSITOUS_URL=http://localhost:4001 OPENBUS_URL=http://localhost:4001 \
       NEXT_PUBLIC_MAP_STYLE=http://localhost:4001/style npm run dev -- -p 3100
-    python3 tests/walkthrough.py        # needs Python Playwright; screenshots in /tmp/shots
 
 ## Rules
 
