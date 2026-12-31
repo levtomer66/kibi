@@ -2,8 +2,8 @@
 
 An ad-free, Hebrew-first public transport web app for Israel, for personal and
 family use. It runs on Vercel's free plan with free, open data. Version 1 is
-written and passes a walkthrough against a mock server. **It has never run
-against the real services.** That is the first job.
+written and passes a walkthrough against a mock server. Phase 1 is
+done: it also runs against the real services.
 
 Work through the phases in order. Finish a phase, check it against "Done when",
 commit, and report briefly before starting the next.
@@ -33,7 +33,20 @@ commit, and report briefly before starting the next.
 
 ## Assumptions to verify
 
-These come from reading source code and published schemas, not live responses.
+These came from reading source code and published schemas. Checked against live
+responses on 2026-12-31, a Thursday around 12:30:
+
+| # | Result |
+| --- | --- |
+| 1 | True. Transitous answers for Israel, on API v6. None of the departures seen had real-time data. |
+| 2 | True. Ids look like `il-Israel-MOT_2533`. |
+| 3 | True. 274 of 274 routes at 9 stop areas had the same id and operator in both services. |
+| 4 | **Partly false.** The newest position is 7 to 8 minutes old and the median 8 to 9. Open Bus loads each snapshot about 7 minutes late, so no query gets fresher ones. |
+| 5 | Mostly true. Usually under 3 seconds, but now and then 15 to 27, even for one row. |
+| 6 | True. Street and place names appear in Hebrew. |
+| 7 | Not tested. Needs phones (Phase 2). |
+
+Original list:
 
 1. Transitous answers for Israel. Its feed list has a source named `Israel-MOT` that points to the ministry's GTFS file.
 2. Transitous `routeId` contains `Israel-MOT` and ends with the ministry's `route_id`.
@@ -57,6 +70,10 @@ These come from reading source code and published schemas, not live responses.
 **Done when:** every `/status` row is green, a real stop shows its real departures, tapping a line shows its real buses, and the position age is known.
 
 **If Transitous does not work for Israel:** stop and tell the owner. The alternative is our own MOTIS server fed with the ministry's GTFS and an Israel OpenStreetMap extract. `TRANSITOUS_URL` already allows the switch, but it needs a server outside Vercel.
+
+**Status:** done on 2026-12-31. See the results table above. Phase 3 needs a
+decision first: its step 5 ignores positions older than 5 minutes, which today
+means all of them.
 
 ## Phase 2: Repository, tests and deployment
 

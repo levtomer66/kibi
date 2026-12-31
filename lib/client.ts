@@ -35,6 +35,13 @@ export function ago(iso: string) {
   return s < 90 ? `לפני ${s} שניות` : `לפני ${Math.round(s / 60)} דקות`;
 }
 
+/** Typical age in minutes of the positions on the map. They arrive late, so the page has to say so. */
+export function typicalAge(times: string[]): number | null {
+  if (!times.length) return null;
+  const ages = times.map((t) => (Date.now() - Date.parse(t)) / 60000).sort((a, b) => a - b);
+  return Math.max(0, Math.round(ages[ages.length >> 1]));
+}
+
 export type Kind = "walk" | "bus" | "rail" | "tram" | "other";
 export function kind(mode: string): Kind {
   if (mode === "WALK") return "walk";

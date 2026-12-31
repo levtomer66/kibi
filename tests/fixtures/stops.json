@@ -1,0 +1,44 @@
+[
+ {
+  "name": "הכובשים/דניאל",
+  "stopId": "il-Israel-MOT_13487",
+  "importance": 8.762552170082927e-05,
+  "lat": 32.068527,
+  "lon": 34.76553300000001,
+  "tz": "Asia/Jerusalem",
+  "stopCode": "25364",
+  "description": "רחוב: הכובשים 52 עיר: תל אביב יפו רציף:  קומה:",
+  "vertexType": "TRANSIT",
+  "modes": [
+   "BUS"
+  ]
+ },
+ {
+  "name": "הירקון/עזרא הסופר",
+  "stopId": "il-Israel-MOT_13488",
+  "importance": 0.00011370935681043193,
+  "lat": 32.070194,
+  "lon": 34.764908000000005,
+  "tz": "Asia/Jerusalem",
+  "stopCode": "25365",
+  "description": "רחוב: הירקון 18 עיר: תל אביב יפו רציף:  קומה:",
+  "vertexType": "TRANSIT",
+  "modes": [
+   "BUS"
+  ]
+ },
+ {
+  "name": "תחנת מוניות תל אביב הכובשים",
+  "stopId": "il-Israel-MOT_37904",
+  "importance": 7.863431505938934e-07,
+  "lat": 32.0688,
+  "lon": 34.76573600000001,
+  "tz": "Asia/Jerusalem",
+  "stopCode": "44203",
+  "description": "רחוב: הכובשים 48 עיר: תל אביב יפו רציף:  קומה:",
+  "vertexType": "TRANSIT",
+  "modes": [
+   "OTHER"
+  ]
+ }
+]

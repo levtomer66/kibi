@@ -11,7 +11,7 @@ h1 { font-size:1.15rem; font-weight:650; line-height:1.25; }
 h2 { font-size:.95rem; font-weight:600; margin:14px 0 4px; }
 small { display:block; font-size:.85rem; color:var(--soft); }
 main { position:fixed; inset:0; overflow:hidden; }
-.map { position:absolute !important; inset:0; }
+.map { position:absolute !important; inset:0; isolation:isolate; /* keeps bus markers under the sheet */ }
 .maplibregl-ctrl-bottom-right { display:none; }
 .maplibregl-ctrl-bottom-left { display:none; }
 
@@ -91,7 +91,7 @@ a { color:inherit; }
 .bus b { background:var(--bus); color:#fff; font-size:.82rem; font-weight:650; min-width:28px; padding:2px 6px; border-radius:7px; border:2px solid #fff; box-shadow:0 1px 4px #12263f66; position:relative; }
 .bus i { position:absolute; inset:0; }
 .bus i::before { content:""; position:absolute; left:50%; top:0; margin-left:-6px; border:6px solid transparent; border-top:0; border-bottom:9px solid var(--ink); }
-.bus.old b { background:var(--walk); }
+.bus.rail b { background:var(--rail); } .bus.tram b { background:var(--tram); } .bus.old b { background:var(--walk); }
 .shade { position:absolute; inset:0; background:#12263f8c; display:grid; align-items:end; z-index:5; }
 .dialog { background:var(--card); border-radius:18px 18px 0 0; padding:22px 18px calc(12px + env(safe-area-inset-bottom)); text-align:center; }
 .dialog h2 { font-size:1.2rem; margin:0 0 6px; } .dialog p { color:var(--soft); }

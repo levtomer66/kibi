@@ -1,0 +1,689 @@
+{
+ "requestParameters": {},
+ "from": {
+  "name": "START",
+  "lat": 32.084,
+  "lon": 34.798,
+  "vertexType": "NORMAL"
+ },
+ "to": {
+  "name": "END",
+  "lat": 31.7885,
+  "lon": 35.203,
+  "vertexType": "NORMAL"
+ },
+ "direct": [],
+ "previousPageCursor": "EARLIER|1798712820",
+ "nextPageCursor": "LATER|1798716600",
+ "itineraries": [
+  {
+   "duration": 3600,
+   "startTime": "2026-12-31T10:29:00Z",
+   "endTime": "2026-12-31T11:29:00Z",
+   "transfers": 1,
+   "id": "Ck0hmG4Sg8AKQEApoBov3SRmQUAyE2lsLUlzcmFlbC1NT1RfNDg5MjA5VyjS/ZwKQEBByUYgXtdlQUBI7NzY2QZQ1N/Y2QZaBFdBTEtgAQqVAQoDNDkwEi0yMDI2MTIzMV8xMjozNV9pbC1Jc3JhZWwtTU9UXzU4NDk2MTYxM18zMDEyMjYaE2lsLUlzcmFlbC1NT1RfNDg5MjAhVyjS/ZwKQEApyUYgXtdlQUAyE2lsLUlzcmFlbC1NT1RfMTE4MjQ58gUtJGDEP0BBU14robuYQUBI1N/Y2QZQ6PPY2QZaA0JVU2ABCmIaE2lsLUlzcmFlbC1NT1RfMTE4MjQh8gUtJGDEP0ApU14robuYQUAyE2lsLUlzcmFlbC1NT1RfMTE4MjQ58gUtJGDEP0BBU14robuYQUBI6PPY2QZQ4PTY2QZaBFdBTEtgAQqfAQoEMznXkBItMjAyNjEyMzFfMTM6MDhfaWwtSXNyYWVsLU1PVF81ODYxODYzNDhfMzAxMjI2GhNpbC1Jc3JhZWwtTU9UXzExODI0IfIFLSRgxD9AKVNeK6G7mEFAMhNpbC1Jc3JhZWwtTU9UXzEwNzU3OQ3cgTrlyT9AQSAjoMIRmkFASNj12NkGUIT42NkGWgNCVVNgAXEAAAAAAAAAAApWGhNpbC1Jc3JhZWwtTU9UXzEwNzU3IQ3cgTrlyT9AKSAjoMIRmkFAOWDl0CLbyT9AQUSLbOf7mUFASIT42NkGUPz42NkGWgRXQUxLYAFpAAAAAAAAAAA=",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 32.084,
+      "lon": 34.798,
+      "tz": "Asia/Jerusalem",
+      "departure": "2026-12-31T10:29:00Z",
+      "scheduledDeparture": "2026-12-31T10:29:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "ת.רכבת תל אביב - סבידור/רציפים B",
+      "stopId": "il-Israel-MOT_48920",
+      "parentId": "il-Israel-MOT_48901",
+      "importance": 5.718059401260689e-05,
+      "lat": 32.082916000000004,
+      "lon": 34.79563500000001,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T10:35:00Z",
+      "scheduledArrival": "2026-12-31T10:35:00Z",
+      "stopCode": "20740",
+      "description": "רחוב:   עיר: תל אביב יפו רציף: 3   קומה:",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 360,
+     "startTime": "2026-12-31T10:29:00Z",
+     "endTime": "2026-12-31T10:35:00Z",
+     "scheduledStartTime": "2026-12-31T10:29:00Z",
+     "scheduledEndTime": "2026-12-31T10:35:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 373.0,
+     "legGeometry": {
+      "points": "q`ge|@g|{jaAmEy@??N_B",
+      "precision": 6,
+      "length": 46
+     }
+    },
+    {
+     "mode": "BUS",
+     "from": {
+      "name": "ת.רכבת תל אביב - סבידור/רציפים B",
+      "stopId": "il-Israel-MOT_48920",
+      "parentId": "il-Israel-MOT_48901",
+      "importance": 5.718059401260689e-05,
+      "lat": 32.082916000000004,
+      "lon": 34.79563500000001,
+      "tz": "Asia/Jerusalem",
+      "departure": "2026-12-31T10:35:00Z",
+      "scheduledDeparture": "2026-12-31T10:35:00Z",
+      "stopCode": "20740",
+      "description": "רחוב:   עיר: תל אביב יפו רציף: 3   קומה:",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NOT_ALLOWED",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "צומת גבעת מרדכי/בייט",
+      "stopId": "il-Israel-MOT_11824",
+      "importance": 0.0001500466896686703,
+      "lat": 31.767091999999998,
+      "lon": 35.193226,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:18:00Z",
+      "scheduledArrival": "2026-12-31T11:18:00Z",
+      "stopCode": "9895",
+      "description": "רחוב: שמואל בייט עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "pickupType": "NOT_ALLOWED",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 2580,
+     "startTime": "2026-12-31T10:35:00Z",
+     "endTime": "2026-12-31T11:18:00Z",
+     "scheduledStartTime": "2026-12-31T10:35:00Z",
+     "scheduledEndTime": "2026-12-31T11:18:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "ירושלים_אזור תעשיה תלפיות",
+     "tripFrom": {
+      "name": "ת.רכבת תל אביב - סבידור/רציפים B",
+      "stopId": "il-Israel-MOT_48920",
+      "parentId": "il-Israel-MOT_48901",
+      "importance": 5.718059401260689e-05,
+      "lat": 32.082916000000004,
+      "lon": 34.79563500000001,
+      "tz": "Asia/Jerusalem",
+      "departure": "2026-12-31T10:35:00Z",
+      "scheduledDeparture": "2026-12-31T10:35:00Z",
+      "stopCode": "20740",
+      "description": "רחוב:   עיר: תל אביב יפו רציף: 3   קומה:",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NOT_ALLOWED",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "ברעם/האומן",
+      "stopId": "il-Israel-MOT_10455",
+      "importance": 0.0001244801824213937,
+      "lat": 31.745526999999996,
+      "lon": 35.2141,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:24:00Z",
+      "scheduledArrival": "2026-12-31T11:24:00Z",
+      "stopCode": "3299",
+      "description": "רחוב: האומן עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "pickupType": "NOT_ALLOWED",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "routeId": "il-Israel-MOT_34316",
+     "routeUrl": "",
+     "directionId": "0",
+     "routeType": 3,
+     "agencyName": "אגד",
+     "agencyUrl": "http://www.egged.co.il",
+     "agencyFareUrl": "",
+     "agencyId": "3",
+     "tripId": "20261231_12:35_il-Israel-MOT_584961613_301226",
+     "routeShortName": "490",
+     "routeLongName": "ת.רכבת תל אביב - סבידור/רציפים B-תל אביב יפו<->ברעם/האומן-ירושלים-1#",
+     "tripShortName": "",
+     "displayName": "490",
+     "cancelled": false,
+     "source": "il_Israel-MOT.gtfs.zip/stop_times.txt:11471251:11471262",
+     "intermediateStops": [
+      {
+       "name": "קניון עזריאלי/דרך מנחם בגין",
+       "stopId": "il-Israel-MOT_13103",
+       "importance": 0.0007687900797463953,
+       "lat": 32.074585,
+       "lon": 34.790607,
+       "tz": "Asia/Jerusalem",
+       "arrival": "2026-12-31T10:37:00Z",
+       "departure": "2026-12-31T10:37:00Z",
+       "scheduledArrival": "2026-12-31T10:37:00Z",
+       "scheduledDeparture": "2026-12-31T10:37:00Z",
+       "stopCode": "21472",
+       "description": "רחוב: דרך מנחם בגין עיר: תל אביב יפו רציף:  קומה:",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NOT_ALLOWED",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "g}de|@efwjaAo@qBjRbDl@sI",
+      "precision": 6,
+      "length": 910
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE"
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "צומת גבעת מרדכי/בייט",
+      "stopId": "il-Israel-MOT_11824",
+      "importance": 0.0001500466896686703,
+      "lat": 31.767091999999998,
+      "lon": 35.193226,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:18:00Z",
+      "departure": "2026-12-31T11:18:00Z",
+      "scheduledArrival": "2026-12-31T11:18:00Z",
+      "scheduledDeparture": "2026-12-31T11:18:00Z",
+      "stopCode": "9895",
+      "description": "רחוב: שמואל בייט עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "צומת גבעת מרדכי/בייט",
+      "stopId": "il-Israel-MOT_11824",
+      "importance": 0.0001500466896686703,
+      "lat": 31.767091999999998,
+      "lon": 35.193226,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:20:00Z",
+      "scheduledArrival": "2026-12-31T11:20:00Z",
+      "stopCode": "9895",
+      "description": "רחוב: שמואל בייט עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 120,
+     "startTime": "2026-12-31T11:18:00Z",
+     "endTime": "2026-12-31T11:20:00Z",
+     "scheduledStartTime": "2026-12-31T11:18:00Z",
+     "scheduledEndTime": "2026-12-31T11:20:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 0.0,
+     "legGeometry": {
+      "points": "gb|q{@sw_cbA??",
+      "precision": 6,
+      "length": 2
+     }
+    },
+    {
+     "mode": "BUS",
+     "from": {
+      "name": "צומת גבעת מרדכי/בייט",
+      "stopId": "il-Israel-MOT_11824",
+      "importance": 0.0001500466896686703,
+      "lat": 31.767091999999998,
+      "lon": 35.193226,
+      "tz": "Asia/Jerusalem",
+      "departure": "2026-12-31T11:22:00Z",
+      "scheduledDeparture": "2026-12-31T11:22:00Z",
+      "stopCode": "9895",
+      "description": "רחוב: שמואל בייט עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ת. מרכזית ירושלים/יפו",
+      "stopId": "il-Israel-MOT_10757",
+      "importance": 0.0004868860705755651,
+      "lat": 31.788653999999998,
+      "lon": 35.203666999999996,
+      "level": 0.0,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:27:00Z",
+      "scheduledArrival": "2026-12-31T11:27:00Z",
+      "stopCode": "4169",
+      "description": "רחוב: יפו 185 עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 300,
+     "startTime": "2026-12-31T11:22:00Z",
+     "endTime": "2026-12-31T11:27:00Z",
+     "scheduledStartTime": "2026-12-31T11:22:00Z",
+     "scheduledEndTime": "2026-12-31T11:27:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "מרכז תחבורתי הארזים",
+     "tripFrom": {
+      "name": "מסוף רמת שרת/קדיש לוז",
+      "stopId": "il-Israel-MOT_9664",
+      "importance": 8.622356108389795e-05,
+      "lat": 31.761035999999997,
+      "lon": 35.183243,
+      "tz": "Asia/Jerusalem",
+      "departure": "2026-12-31T11:08:00Z",
+      "scheduledDeparture": "2026-12-31T11:08:00Z",
+      "stopCode": "1819",
+      "description": "רחוב: קדיש לוז עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NOT_ALLOWED",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "מרכז תחבורתי הארזים/הורדה",
+      "stopId": "il-Israel-MOT_50399",
+      "importance": 0.00017270578246098012,
+      "lat": 31.808275000000002,
+      "lon": 35.204390000000004,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:48:00Z",
+      "scheduledArrival": "2026-12-31T11:48:00Z",
+      "stopCode": "2000",
+      "description": "רחוב:   עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "pickupType": "NOT_ALLOWED",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "routeId": "il-Israel-MOT_10421",
+     "routeUrl": "",
+     "directionId": "0",
+     "routeType": 3,
+     "agencyName": "אגד",
+     "agencyUrl": "http://www.egged.co.il",
+     "agencyFareUrl": "",
+     "agencyId": "3",
+     "tripId": "20261231_13:08_il-Israel-MOT_586186348_301226",
+     "routeShortName": "39א",
+     "routeLongName": "מסוף רמת שרת/קדיש לוז-ירושלים<->מרכז תחבורתי הארזים/הורדה-ירושלים-1א",
+     "tripShortName": "",
+     "displayName": "39א",
+     "cancelled": false,
+     "source": "il_Israel-MOT.gtfs.zip/stop_times.txt:6994777:6994814",
+     "intermediateStops": [
+      {
+       "name": "גשר המיתרים/שד' הרצל",
+       "stopId": "il-Israel-MOT_10775",
+       "importance": 0.00043269048910588026,
+       "lat": 31.787163,
+       "lon": 35.19953000000001,
+       "tz": "Asia/Jerusalem",
+       "arrival": "2026-12-31T11:27:00Z",
+       "departure": "2026-12-31T11:27:00Z",
+       "scheduledArrival": "2026-12-31T11:27:00Z",
+       "scheduledDeparture": "2026-12-31T11:27:00Z",
+       "stopCode": "4216",
+       "description": "רחוב: שדרות הרצל עיר: ירושלים רציף:  קומה:",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "gb|q{@sw_cbAwE~MdGc_@zFwV",
+      "precision": 6,
+      "length": 147
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "ACCESSIBLE",
+     "reservation": "NONE"
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "ת. מרכזית ירושלים/יפו",
+      "stopId": "il-Israel-MOT_10757",
+      "importance": 0.0004868860705755651,
+      "lat": 31.788653999999998,
+      "lon": 35.203666999999996,
+      "level": 0.0,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:27:00Z",
+      "departure": "2026-12-31T11:27:00Z",
+      "scheduledArrival": "2026-12-31T11:27:00Z",
+      "scheduledDeparture": "2026-12-31T11:27:00Z",
+      "stopCode": "4169",
+      "description": "רחוב: יפו 185 עיר: ירושלים רציף:  קומה:",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 31.7885,
+      "lon": 35.203,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:29:00Z",
+      "scheduledArrival": "2026-12-31T11:29:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 120,
+     "startTime": "2026-12-31T11:27:00Z",
+     "endTime": "2026-12-31T11:29:00Z",
+     "scheduledStartTime": "2026-12-31T11:27:00Z",
+     "scheduledEndTime": "2026-12-31T11:29:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 74.0,
+     "legGeometry": {
+      "points": "oifs{@gctcbAhCvXd@zFJ|C",
+      "precision": 6,
+      "length": 9
+     }
+    }
+   ]
+  },
+  {
+   "duration": 2880,
+   "startTime": "2026-12-31T10:46:00Z",
+   "endTime": "2026-12-31T11:34:00Z",
+   "transfers": 0,
+   "id": "ClYhmG4Sg8AKQEApoBov3SRmQUAyE2lsLUlzcmFlbC1NT1RfMzczNTg50hvuI7cKQEBBGgRWDi1mQUBI6OTY2QZQ4OXY2QZaBFdBTEtgAXEAAAAAAAAAAArpAQpM15fXk9eo15Qg157Xoteo15Et15fXk9eo15Q8LT7Xmdeo15XXqdec15nXnS/Xmdem15fXpyDXoNeR15XXny3Xmdeo15XXqdec15nXnRIlMjAyNjEyMzFfMTI6MTJfaWwtSXNyYWVsLU1PVF8xXzUzMTQzMRoTaWwtSXNyYWVsLU1PVF8zNzM1OCHSG+4jtwpAQCkaBFYOLWZBQDITaWwtSXNyYWVsLU1PVF80MjI4NjnIQJ5dvsk/QEHze5v+7JlBQEjg5djZBlCw+tjZBloNUkVHSU9OQUxfUkFJTGABaQAAAAAAAAAACk0aE2lsLUlzcmFlbC1NT1RfNDIyODYhyECeXb7JP0Ap83ub/uyZQUA5YOXQItvJP0BBRIts5/uZQUBIsPrY2QZQqPvY2QZaBFdBTEtgAQ==",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 32.084,
+      "lon": 34.798,
+      "tz": "Asia/Jerusalem",
+      "departure": "2026-12-31T10:46:00Z",
+      "scheduledDeparture": "2026-12-31T10:46:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "תל אביב מרכז",
+      "stopId": "il-Israel-MOT_37358",
+      "importance": 0.0030607888475060463,
+      "lat": 32.083714,
+      "lon": 34.79825000000001,
+      "level": 0.0,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T10:48:00Z",
+      "scheduledArrival": "2026-12-31T10:48:00Z",
+      "stopCode": "17038",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "REGIONAL_RAIL"
+      ]
+     },
+     "duration": 120,
+     "startTime": "2026-12-31T10:46:00Z",
+     "endTime": "2026-12-31T10:48:00Z",
+     "scheduledStartTime": "2026-12-31T10:46:00Z",
+     "scheduledEndTime": "2026-12-31T10:48:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 107.0,
+     "legGeometry": {
+      "points": "q`ge|@g|{jaAmEy@??N_B",
+      "precision": 6,
+      "length": 18
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "from": {
+      "name": "תל אביב מרכז",
+      "stopId": "il-Israel-MOT_37358",
+      "importance": 0.0030607888475060463,
+      "lat": 32.083714,
+      "lon": 34.79825000000001,
+      "level": 0.0,
+      "tz": "Asia/Jerusalem",
+      "departure": "2026-12-31T10:48:00Z",
+      "scheduledDeparture": "2026-12-31T10:48:00Z",
+      "stopCode": "17038",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "REGIONAL_RAIL"
+      ]
+     },
+     "to": {
+      "name": "ירושלים/יצחק נבון",
+      "stopId": "il-Israel-MOT_42286",
+      "importance": 0.0008846360142342746,
+      "lat": 31.788061,
+      "lon": 35.20254500000001,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:32:00Z",
+      "scheduledArrival": "2026-12-31T11:32:00Z",
+      "stopCode": "17118",
+      "vertexType": "TRANSIT",
+      "pickupType": "NOT_ALLOWED",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "REGIONAL_RAIL"
+      ]
+     },
+     "duration": 2640,
+     "startTime": "2026-12-31T10:48:00Z",
+     "endTime": "2026-12-31T11:32:00Z",
+     "scheduledStartTime": "2026-12-31T10:48:00Z",
+     "scheduledEndTime": "2026-12-31T11:32:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "741",
+     "tripFrom": {
+      "name": "חדרה מערב",
+      "stopId": "il-Israel-MOT_37368",
+      "importance": 0.0007640979019924998,
+      "lat": 32.43819800000001,
+      "lon": 34.899323,
+      "tz": "Asia/Jerusalem",
+      "departure": "2026-12-31T10:12:00Z",
+      "scheduledDeparture": "2026-12-31T10:12:00Z",
+      "stopCode": "17028",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NOT_ALLOWED",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "REGIONAL_RAIL"
+      ]
+     },
+     "tripTo": {
+      "name": "ירושלים/יצחק נבון",
+      "stopId": "il-Israel-MOT_42286",
+      "importance": 0.0008846360142342746,
+      "lat": 31.788061,
+      "lon": 35.20254500000001,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:32:00Z",
+      "scheduledArrival": "2026-12-31T11:32:00Z",
+      "stopCode": "17118",
+      "vertexType": "TRANSIT",
+      "pickupType": "NOT_ALLOWED",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "REGIONAL_RAIL"
+      ]
+     },
+     "routeId": "il-Israel-MOT_44800",
+     "routeUrl": "",
+     "directionId": "1",
+     "routeType": 2,
+     "agencyName": "רכבת ישראל",
+     "agencyUrl": "http://www.rail.co.il",
+     "agencyFareUrl": "",
+     "agencyId": "2",
+     "tripId": "20261231_12:12_il-Israel-MOT_1_531431",
+     "routeShortName": "",
+     "routeLongName": "חדרה מערב-חדרה<->ירושלים/יצחק נבון-ירושלים",
+     "tripShortName": "",
+     "displayName": "חדרה מערב-חדרה<->ירושלים/יצחק נבון-ירושלים",
+     "cancelled": false,
+     "source": "il_Israel-MOT.gtfs.zip/stop_times.txt:177129:177138",
+     "intermediateStops": [
+      {
+       "name": "השלום",
+       "stopId": "il-Israel-MOT_37350",
+       "importance": 0.002910245442762971,
+       "lat": 32.073345,
+       "lon": 34.79325500000001,
+       "level": 0.0,
+       "tz": "Asia/Jerusalem",
+       "arrival": "2026-12-31T10:53:00Z",
+       "departure": "2026-12-31T10:53:00Z",
+       "scheduledArrival": "2026-12-31T10:53:00Z",
+       "scheduledDeparture": "2026-12-31T10:53:00Z",
+       "stopCode": "17046",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "REGIONAL_RAIL"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "aofe|@aj|jaAxTfE`Fv@|Gx@",
+      "precision": 6,
+      "length": 666
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE"
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "ירושלים/יצחק נבון",
+      "stopId": "il-Israel-MOT_42286",
+      "importance": 0.0008846360142342746,
+      "lat": 31.788061,
+      "lon": 35.20254500000001,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:32:00Z",
+      "departure": "2026-12-31T11:32:00Z",
+      "scheduledArrival": "2026-12-31T11:32:00Z",
+      "scheduledDeparture": "2026-12-31T11:32:00Z",
+      "stopCode": "17118",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "REGIONAL_RAIL"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 31.7885,
+      "lon": 35.203,
+      "tz": "Asia/Jerusalem",
+      "arrival": "2026-12-31T11:34:00Z",
+      "scheduledArrival": "2026-12-31T11:34:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 120,
+     "startTime": "2026-12-31T11:32:00Z",
+     "endTime": "2026-12-31T11:34:00Z",
+     "scheduledStartTime": "2026-12-31T11:32:00Z",
+     "scheduledEndTime": "2026-12-31T11:34:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 103.0,
+     "legGeometry": {
+      "points": "mzds{@w|qcbAlBqU??yEm@",
+      "precision": 6,
+      "length": 21
+     }
+    }
+   ]
+  }
+ ]
+}

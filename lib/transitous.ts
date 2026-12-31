@@ -30,7 +30,7 @@ async function call<T>(name: string, versions: string[], params: Record<string, 
 
 type RawPlace = { name: string; lat: number; lon: number; stopId?: string; stopCode?: string; departure?: string; arrival?: string; scheduledDeparture?: string };
 type RawRide = {
-  mode: string; realTime: boolean; cancelled?: boolean; headsign?: string; agencyName?: string;
+  mode: string; realTime: boolean; cancelled?: boolean; headsign?: string; tripTo?: { name: string }; agencyName?: string;
   routeId?: string; routeShortName?: string; displayName?: string; tripId?: string;
 };
 type RawLeg = RawRide & {
@@ -46,7 +46,11 @@ export function lineRef(routeId?: string): string | undefined {
 }
 // The ministry writes destinations as "city_station".
 const tidy = (s = "") => s.replace(/_+/g, ", ").trim();
-const line = (r: RawRide) => r.routeShortName || r.displayName || "";
+// Trains have no line number: displayName is then the whole route name, and
+// headsign is only the train number. The last stop is what riders look for.
+const isTrain = (r: RawRide) => /RAIL|LONG_DISTANCE|SUBURBAN/.test(r.mode);
+const line = (r: RawRide) => r.routeShortName || (isTrain(r) ? "" : r.displayName) || "";
+const headsign = (r: RawRide) => (isTrain(r) && r.tripTo?.name) || tidy(r.headsign);
 const legStop = (p: RawPlace): LegStop => ({ name: p.name, lat: p.lat, lon: p.lon, code: p.stopCode });
 
 export async function geocode(text: string, near?: { lat: number; lon: number }): Promise<Place[]> {
@@ -77,7 +81,7 @@ export async function departures(stopId: string): Promise<Departure[]> {
     const time = s.place.departure ?? s.place.arrival;
     if (!time) return [];
     return [{
-      id: `${s.tripId ?? i}-${time}`, line: line(s), headsign: tidy(s.headsign), agency: s.agencyName ?? "", mode: s.mode,
+      id: `${s.tripId ?? i}-${time}`, line: line(s), headsign: headsign(s), agency: s.agencyName ?? "", mode: s.mode,
       time, scheduled: s.place.scheduledDeparture ?? time, realTime: s.realTime,
       cancelled: !!(s.cancelled || s.tripCancelled), lineRef: lineRef(s.routeId),
     }];
@@ -93,7 +97,7 @@ export async function plan(from: string, to: string, time: string | null, arrive
   return [...raw.direct, ...raw.itineraries].map((t, i) => ({
     id: `${i}-${t.startTime}`, start: t.startTime, end: t.endTime, minutes: Math.round(t.duration / 60), transfers: t.transfers,
     legs: t.legs.map((l): Leg => ({
-      mode: l.mode, line: line(l), headsign: tidy(l.headsign), agency: l.agencyName ?? "",
+      mode: l.mode, line: line(l), headsign: headsign(l), agency: l.agencyName ?? "",
       start: l.startTime, end: l.endTime, minutes: Math.max(1, Math.round(l.duration / 60)), meters: l.distance,
       realTime: l.realTime, cancelled: !!l.cancelled, from: legStop(l.from), to: legStop(l.to),
       stops: (l.intermediateStops?.length ?? 0) + 1, lineRef: lineRef(l.routeId),

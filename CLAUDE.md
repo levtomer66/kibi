@@ -41,5 +41,11 @@ Run against the mock instead of the real services:
 - MapLibre's worker is copied to `public/maplibre-worker.mjs` by `postinstall`. If the map stays blank, run `npm install` again.
 - MapLibre 6 draws Hebrew by itself. Do not add an RTL plugin.
 - MOTIS `map/stops` takes `min` as the lower right corner and `max` as the upper left.
+- Open Bus positions arrive about 8 minutes late. Always show their age, and never call them "now".
+- Open Bus holds rows dated years ahead (up to 2037). Always send `recorded_at_time_to`.
+- Open Bus also reports trains and light rail. Trains have the line name `"NaN"`.
+- On trains, Transitous puts the train number in `headsign` and the whole route in `displayName`. Use `tripTo.name`.
+- Transitous answers 429 to a burst of about 8 searches. Send test requests one at a time.
+- `tests/fixtures/` holds trimmed real responses. Keep the mock's shapes the same as theirs.
 - The ministry writes destinations as `city_station`; `tidy()` cleans them.
 - Vercel Hobby functions stop after 300 seconds and cron jobs run at most once a day.

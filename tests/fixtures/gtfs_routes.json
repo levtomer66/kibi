@@ -1,0 +1,41 @@
+[
+ {
+  "id": 10181967,
+  "date": "2026-12-31",
+  "line_ref": 2533,
+  "operator_ref": 5,
+  "route_short_name": "66",
+  "route_long_name": "הכובשים/דניאל-תל אביב יפו<->מסוף משה ארנס/הורדה-פתח תקווה-20",
+  "route_mkt": "15066",
+  "route_direction": "2",
+  "route_alternative": "0",
+  "agency_name": "דן",
+  "route_type": "3"
+ },
+ {
+  "id": 10186944,
+  "date": "2026-12-31",
+  "line_ref": 34447,
+  "operator_ref": 22,
+  "route_short_name": "1",
+  "route_long_name": "תחנה מרכזית פתח תקווה-פתח תקווה<->הקוממיות-בת ים-10",
+  "route_mkt": "79001",
+  "route_direction": "1",
+  "route_alternative": "0",
+  "agency_name": "תבל",
+  "route_type": "0"
+ },
+ {
+  "id": 10187729,
+  "date": "2026-12-31",
+  "line_ref": 44800,
+  "operator_ref": 2,
+  "route_short_name": "NaN",
+  "route_long_name": "חדרה מערב-חדרה<->ירושלים/יצחק נבון-ירושלים",
+  "route_mkt": null,
+  "route_direction": null,
+  "route_alternative": null,
+  "agency_name": "רכבת ישראל",
+  "route_type": "2"
+ }
+]

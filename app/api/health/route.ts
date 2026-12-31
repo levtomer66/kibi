@@ -28,8 +28,8 @@ export async function GET() {
     }),
     check("מיקום אוטובוסים", async () => {
       const v = await liveVehicles({ box: AREA }); need(v.length, "");
-      const age = Math.round((Date.now() - Math.max(...v.map((x) => Date.parse(x.recordedAt)))) / 1000);
-      return `${v.length} אוטובוסים, העדכון האחרון לפני ${age} שניות`;
+      const ages = v.map((x) => (Date.now() - Date.parse(x.recordedAt)) / 60000).sort((a, b) => a - b);
+      return `${v.length} כלי רכב, גיל מיקום טיפוסי ${ages[ages.length >> 1].toFixed(1)} דק׳, החדש ביותר ${ages[0].toFixed(1)} דק׳`;
     }),
   ]);
   return NextResponse.json({ contactSet: !!process.env.CONTACT, checks }, { headers: { "Cache-Control": "no-store" } });

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import * as maplibre from "maplibre-gl";
-import { kind, kindColor } from "@/lib/client";
+import { kind, kindColor, kindName } from "@/lib/client";
 import type { Box } from "@/lib/http";
 import type { Stop, Trip, Vehicle } from "@/lib/types";
 
@@ -11,7 +11,7 @@ const empty = { type: "FeatureCollection" as const, features: [] };
 type Props = {
   focus: { lat: number; lon: number; zoom: number } | null;
   me: { lat: number; lon: number } | null;
-  stops: Stop[]; stop: Stop | null; vehicles: Vehicle[]; trip: Trip | null;
+  stops: Stop[]; stop: Stop | null; vehicles: Vehicle[]; trip: Trip | null; fitLine: string | null;
   onMove: (box: Box, zoom: number, center: { lat: number; lon: number }) => void;
   onStop: (s: Stop) => void; onVehicle: (v: Vehicle) => void;
 };
@@ -21,6 +21,7 @@ export default function MapView(props: Props) {
   const map = useRef<maplibre.Map | null>(null);
   const markers = useRef(new Map<string, maplibre.Marker>());
   const meMarker = useRef<maplibre.Marker | null>(null);
+  const fitted = useRef<string | null>(null);
   const latest = useRef(props);
   latest.current = props;
   const [ready, setReady] = useState(false);
@@ -71,7 +72,7 @@ export default function MapView(props: Props) {
     return () => { m.remove(); map.current = null; markers.current.clear(); meMarker.current = null; };
   }, []);
 
-  const { focus, me, stops, stop, vehicles, trip } = props;
+  const { focus, me, stops, stop, vehicles, trip, fitLine } = props;
 
   useEffect(() => {
     if (focus) map.current?.easeTo({ center: [focus.lon, focus.lat], zoom: focus.zoom, duration: 600,
@@ -123,15 +124,31 @@ export default function MapView(props: Props) {
       } else marker.setLngLat([v.lon, v.lat]);
       const el = marker.getElement();
       el.onclick = (e) => { e.stopPropagation(); latest.current.onVehicle(v); };
-      el.setAttribute("aria-label", `אוטובוס קו ${v.line || "לא ידוע"}`);
-      el.classList.toggle("old", Date.now() - Date.parse(v.recordedAt) > 180000);
-      el.querySelector("b")!.textContent = v.line || "•";
+      const k = kind(v.mode);
+      el.setAttribute("aria-label", v.line ? `${kindName[k]} קו ${v.line}` : kindName[k]);
+      el.classList.toggle("rail", k === "rail"); el.classList.toggle("tram", k === "tram");
+      // Positions normally arrive about 8 minutes late. Grey means later than that.
+      el.classList.toggle("old", Date.now() - Date.parse(v.recordedAt) > 600000);
+      el.querySelector("b")!.textContent = v.line || (k === "bus" ? "•" : kindName[k]);
       const arrow = el.querySelector("i")!;
       arrow.style.display = v.bearing === null ? "none" : "";
       arrow.style.transform = `rotate(${v.bearing ?? 0}deg)`;
     }
     for (const [id, m] of markers.current) if (!seen.has(id)) { m.remove(); markers.current.delete(id); }
   }, [vehicles, ready]);
+
+  // When the rider picks a line, zoom out once so that its buses are in view.
+  useEffect(() => {
+    if (!fitLine) { fitted.current = null; return; }
+    if (!ready || fitted.current === fitLine || !vehicles.length || vehicles.some((v) => v.lineRef !== fitLine)) return;
+    fitted.current = fitLine;
+    const points = vehicles.map((v): [number, number] => [v.lon, v.lat]);
+    if (stop) points.push([stop.lon, stop.lat]);
+    const b = new maplibre.LngLatBounds(points[0], points[0]);
+    points.forEach((p) => b.extend(p));
+    const wide = window.innerWidth >= 760;
+    map.current!.fitBounds(b, { duration: 600, maxZoom: 15, padding: wide ? 70 : { top: 150, left: 40, right: 40, bottom: Math.round(window.innerHeight * 0.58) } });
+  }, [ready, vehicles, fitLine, stop]);
 
   return <div ref={holder} className="map" />;
 }

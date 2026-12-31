@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Pay from "@/components/Pay";
 import SearchField from "@/components/SearchField";
-import { ago, api, clock, duration, kind, kindName, minutesUntil, useSaved } from "@/lib/client";
+import { ago, api, clock, duration, kind, kindName, minutesUntil, typicalAge, useSaved } from "@/lib/client";
 import type { Box } from "@/lib/http";
 import type { Departure, Place, Stop, Trip, Vehicle } from "@/lib/types";
 
@@ -87,7 +87,7 @@ export default function Page() {
       } catch { if (!c.signal.aborted) setNotice((n) => ({ ...n, live: true })); }
     };
     load();
-    const t = setInterval(load, 20000);
+    const t = setInterval(load, 30000);
     document.addEventListener("visibilitychange", load);
     return () => { c.abort(); clearInterval(t); document.removeEventListener("visibilitychange", load); };
   }, [liveKey]);
@@ -128,6 +128,7 @@ export default function Page() {
     } catch { if (run === planRun.current) setPlanning("failed"); }
   }
 
+  const age = typicalAge(vehicles.map((v) => v.recordedAt));
   const isSaved = !!stop && saved.stops.some((s) => s.id === stop.id);
   const searchNear = me ?? area?.center ?? { lat: 32.07, lon: 34.78 };
   const pinned = (key: "home" | "work", label: string) => (
@@ -138,7 +139,7 @@ export default function Page() {
 
   return (
     <main>
-      <MapView focus={focus} me={me} stops={view === "trip" ? [] : stops} stop={stop} vehicles={vehicles} trip={view === "trip" ? trip : null}
+      <MapView focus={focus} me={me} stops={view === "trip" ? [] : stops} stop={stop} vehicles={vehicles} trip={view === "trip" ? trip : null} fitLine={view === "stop" && line ? line.ref : null}
         onMove={onMove} onStop={openStop} onVehicle={setBus} />
 
       <div className="tools">
@@ -150,6 +151,7 @@ export default function Page() {
       <div className="credit" dir="ltr"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a></div>
       <div className="notices" role="status">
         {notice.live && <p>מיקומי האוטובוסים לא זמינים כרגע</p>}
+        {!notice.live && age !== null && age >= 2 && <p>האוטובוסים מוצגים במיקום מלפני כ־{age} דק׳</p>}
         {notice.stops && <p>לא הצלחנו לטעון תחנות</p>}
         {area && !near && view === "home" && <p>מתקרבים במפה כדי לראות תחנות ואוטובוסים</p>}
       </div>
@@ -157,8 +159,8 @@ export default function Page() {
       <section className={`sheet ${view}`}>
         {bus && (
           <div className="buscard">
-            <Badge mode="BUS" line={bus.line} />
-            <div><strong>{bus.destination ? `לכיוון ${bus.destination}` : "אוטובוס"}</strong>
+            <Badge mode={bus.mode} line={bus.line} />
+            <div><strong>{bus.destination ? `לכיוון ${bus.destination}` : kindName[kind(bus.mode)]}</strong>
               <small>{[bus.agency, `המיקום עודכן ${ago(bus.recordedAt)}`].filter(Boolean).join(" · ")}</small></div>
             <button className="plain" aria-label="סגירת פרטי האוטובוס" onClick={() => setBus(null)}>✕</button>
           </div>
@@ -181,7 +183,7 @@ export default function Page() {
             <div><h1>{stop.name}</h1>{stop.code && <small>תחנה {stop.code}</small>}</div>
             <button className="plain" aria-pressed={isSaved} onClick={() => save({ stops: isSaved ? saved.stops.filter((s) => s.id !== stop.id) : [...saved.stops, stop] })}>{isSaved ? "★ שמורה" : "☆ שמירה"}</button>
           </header>
-          {line && <button className="filter" onClick={() => setLine(null)}>במפה: רק קו {line.name} ({vehicles.length} אוטובוסים) ✕</button>}
+          {line && <button className="filter" onClick={() => setLine(null)}>במפה: רק {line.name ? `קו ${line.name}` : "הרכבת שבחרתם"} ({vehicles.length}) ✕</button>}
           {boardFailed && <p className="note">{board ? "לא הצלחנו לעדכן. מוצגים הזמנים האחרונים שהתקבלו." : "זמני התחנה לא זמינים כרגע. מנסים שוב כל חצי דקה."}</p>}
           {!board && !boardFailed && <p className="note">טוענים זמנים…</p>}
           {board?.length === 0 && <p className="note">אין יציאות קרובות מהתחנה הזאת.</p>}
@@ -194,7 +196,7 @@ export default function Page() {
                 <small className={d.realTime ? "live" : ""}>{d.realTime ? "זמן אמת" : `לפי הלוח ${clock(d.time)}`}</small></>}</span>
             </button></li>;
           })}</ul>
-          {!!board?.length && <p className="hint">נגיעה בקו מציגה איפה האוטובוסים שלו עכשיו.</p>}
+          {!!board?.length && <p className="hint">נגיעה בקו מציגה איפה היו האוטובוסים שלו לפני כמה דקות.</p>}
         </>}
 
         {view === "plan" && <>

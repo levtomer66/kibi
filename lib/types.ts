@@ -5,7 +5,7 @@ export type Departure = {
   time: string; scheduled: string; realTime: boolean; cancelled: boolean; lineRef?: string;
 };
 export type Vehicle = {
-  id: string; lat: number; lon: number; bearing: number | null; lineRef: string;
+  id: string; lat: number; lon: number; bearing: number | null; lineRef: string; mode: string;
   line: string; destination: string; agency: string; recordedAt: string;
 };
 export type LegStop = { name: string; lat: number; lon: number; code?: string };
