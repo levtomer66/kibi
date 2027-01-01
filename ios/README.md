@@ -21,6 +21,9 @@ Checked on Apple's pages on 1 January 2027. Signing in to Xcode is for the owner
 | Developer Program, TestFlight | $99 a year | Each build lasts 90 days. The family installs it with a link. |
 | Developer Program, App Store | $99 a year | Apple reviews it. The Hebrew name may be refused as rude; "Kibi" is safer. |
 
+For the free way, connect the iPhone and run `scripts/phone.sh`. Run it again after 7 days. Do not choose a team in the
+project itself: that would tie `im.hatom.kibi` to the free account.
+
 ## Tests
 
     npm run build                                        # once, in the folder above
