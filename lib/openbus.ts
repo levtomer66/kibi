@@ -1,5 +1,5 @@
 import { getJson, UpstreamError, type Box } from "./http";
-import type { Vehicle } from "./types";
+import type { Past, Vehicle } from "./types";
 
 // Live bus positions. To switch to the ministry's own feed later, replace this
 // file and keep the liveVehicles() signature: nothing else needs to change.
@@ -70,6 +70,17 @@ async function lastLoaded(): Promise<number> {
   }
   // Without an answer, use the last one if it is recent, or else the usual delay.
   return Math.abs(now - loaded.checked) < 300000 ? loaded.time : now - USUAL_DELAY * 60000;
+}
+
+/** All positions in a small box in the last minutes, newest first, to see when buses passed. */
+export async function pastPositions(box: Box, minutes: number): Promise<Past[]> {
+  const rows = await list<RawLocation>("siri_vehicle_locations", {
+    lat__greater_or_equal: String(box.south), lat__lower_or_equal: String(box.north), lon__greater_or_equal: String(box.west), lon__lower_or_equal: String(box.east),
+    recorded_at_time_from: new Date(Date.now() - minutes * 60000).toISOString(), recorded_at_time_to: new Date(Date.now() + 60000).toISOString(),
+    order_by: "recorded_at_time desc", limit: "8000",
+  });
+  return rows.flatMap((r) => (r.lat && r.lon && r.siri_ride__scheduled_start_time
+    ? [{ lat: r.lat, lon: r.lon, lineRef: String(r.siri_route__line_ref), vehicle: r.siri_ride__vehicle_ref ?? "", recordedAt: r.recorded_at_time, scheduledStart: r.siri_ride__scheduled_start_time }] : []));
 }
 
 export async function liveVehicles(where: { box?: Box; lineRef?: string }): Promise<Vehicle[]> {

@@ -1,11 +1,13 @@
 import { estimateArrival, stopIndex } from "./estimate";
+import { expected, HISTORY, passes, sameLine } from "./history";
 import type { Box } from "./http";
 import { matchVehicle } from "./match";
-import { liveVehicles } from "./openbus";
+import { liveVehicles, pastPositions } from "./openbus";
 import { stopTimes, tripDetails } from "./transitous";
 import type { Departure, StopTime, Vehicle } from "./types";
 
-// Estimated times for one stop, from where the buses were some minutes ago.
+// Estimated times for one stop, from where the buses were some minutes ago. Buses
+// that have not left yet are judged by the buses before them (lib/history.ts).
 // How far off they are was measured in docs/estimates.md. Change the numbers
 // here only after measuring again.
 
@@ -13,6 +15,8 @@ import type { Departure, StopTime, Vehicle } from "./types";
 const MAX_AGE = 18;
 /** Late buses are missing from a list that starts now, so we look back too. Minutes. */
 const BACK = 40, AHEAD = 35;
+/** Buses that passed in the last 90 minutes were planned up to 45 minutes before that. */
+const PLANNED_BACK = HISTORY + 45;
 /** Degrees around the stop, about 5 km. Buses further away are too far in the future to guess. */
 const AROUND = 0.05;
 /** Trips loaded for one answer. They are kept, so the next answers need only the new ones. */
@@ -38,8 +42,11 @@ function kept<T>(seconds: number, load: (key: string) => Promise<T>) {
     return value;
   };
 }
-const timetable = kept(120, (stopId) => stopTimes(stopId, { n: "1", window: String((BACK + AHEAD) * 60), time: new Date(Date.now() - BACK * 60000).toISOString() }));
+const timetable = kept(120, (stopId) => stopTimes(stopId, { n: "1", window: String((PLANNED_BACK + AHEAD) * 60), time: new Date(Date.now() - PLANNED_BACK * 60000).toISOString() }));
 const buses = kept(30, (key) => { const [south, west, north, east] = key.split(",").map(Number); return liveVehicles({ box: { south, west, north, east } }); });
+/** Enough to see every bus that stops here. In degrees, about 250 m. */
+const CLOSE = 0.0025;
+const past = kept(180, (key) => { const [lat, lon] = key.split(",").map(Number); return pastPositions({ south: lat - CLOSE, west: lon - CLOSE, north: lat + CLOSE, east: lon + CLOSE }, HISTORY + 15); });
 const boxAround = ({ lat, lon }: { lat: number; lon: number }): Box => {
   const r = (x: number) => Math.round(x * 100) / 100;
   return { south: r(lat - AROUND), west: r(lon - AROUND), north: r(lat + AROUND), east: r(lon + AROUND) };
@@ -47,8 +54,11 @@ const boxAround = ({ lat, lon }: { lat: number; lon: number }): Box => {
 
 /** The departures of a stop that we can say something about. The others keep their timetable time. */
 export async function estimates(stopId: string): Promise<Departure[]> {
-  const planned = (await timetable(stopId)).filter((d) => d.mode === "BUS" && !d.realTime && !d.cancelled && d.lineRef && d.tripId);
+  const rides = (await timetable(stopId)).filter((d) => d.mode === "BUS" && !d.cancelled && d.lineRef && d.tripId);
+  const planned = rides.filter((d) => !d.realTime && Date.parse(d.scheduled) > Date.now() - BACK * 60000);
   if (!planned.length) return [];
+  // Asked for now and used at the end. Without it the buses on the road still get their estimates.
+  const earlier = past([planned[0].at.lat, planned[0].at.lon].join()).catch((e) => { console.error("earlier buses", e); return []; });
   const b = boxAround(planned[0].at), vehicles = await buses([b.south, b.west, b.north, b.east].join());
   // The trip id tells which departures have a bus on the road, before anything is loaded for them.
   const running = new Set(vehicles.flatMap((v) => (v.scheduledStart ? [startOf(v.scheduledStart) + v.lineRef] : [])));
@@ -62,7 +72,23 @@ export async function estimates(stopId: string): Promise<Departure[]> {
       if (e) found.push(e);
     }
   }));
-  return found;
+  const done = new Set(found.map((d) => d.id));
+  return [...found, ...notLeft(planned.filter((d) => !done.has(d.id)), passes(rides, await earlier, (p) => startOf(p.scheduledStart) + p.lineRef), vehicles)];
+}
+
+/** Buses that left after the newest position we have, or did not leave yet. */
+function notLeft(planned: StopTime[], before: ReturnType<typeof passes>, vehicles: Vehicle[]): Departure[] {
+  const now = Date.now(), seen = Math.max(...vehicles.map((v) => Date.parse(v.recordedAt)));
+  // With older positions we cannot tell who left. Without any, that is -Infinity.
+  if (seen < now - MAX_AGE * 60000) return [];
+  const newest = startOf(new Date(seen).toISOString());
+  return planned.flatMap(({ at, ...d }) => {
+    const start = d.tripId!.slice(0, 15);
+    // At its first stop a bus leaves on time.
+    if (start <= newest || start === startOf(d.scheduled)) return [];
+    const e = expected(before.get(sameLine({ at, ...d })), Date.parse(d.scheduled), now);
+    return e ? [{ ...d, time: new Date(e.time).toISOString(), estimate: { from: new Date(e.from).toISOString(), latest: new Date(e.latest).toISOString() } }] : [];
+  });
 }
 
 async function estimateOne({ at, ...d }: StopTime, vehicles: Vehicle[]): Promise<Departure | null> {

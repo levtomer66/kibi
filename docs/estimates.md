@@ -33,8 +33,34 @@ The range was chosen on the rides above. The same day we tried it on 75 rides at
 minute before the range. In the range, give or take a minute: 87%, 73%, 75% and 78% at 2, 5, 10 and
 15 minutes. More than 5 minutes after it: 0%, 1%, 5% and 8%.
 
+## Buses that have not left yet
+
+There is no position to go by, so we use how late the last four buses of the line, in the last 90
+minutes, reached the same stop: from half of the smallest delay to two minutes more than the
+largest (`lib/history.ts`). The range was chosen at the first six stops and then checked at the six
+others: 1,652 passing times on the same day, around 6:30 to 9:30, 11:00 to 14:00 and 15:00 to 18:00. Only
+passes that were at least 12 minutes old were used, as in the app.
+
+| Before the planned time | Over a minute before the range | In the range, give or take a minute | Over a minute after | Typical width | On time by the timetable |
+| --- | --- | --- | --- | --- | --- |
+| 20 minutes | 2% (7%) | 69% (68%) | 29% (25%) | 13 minutes | 1% (5%) |
+| 10 minutes | 1% (4%) | 79% (79%) | 20% (17%) | 12 minutes | 3% (4%) |
+| 5 minutes | 2% (5%) | 81% (80%) | 17% (16%) | 9 minutes | 3% (5%) |
+| 0 minutes | 2% (4%) | 87% (80%) | 11% (16%) | 8 minutes | 4% (6%) |
+
+First the six stops used for checking, in brackets the six used for choosing. "On time" is within a
+minute of the planned time: without this estimate that is what the rider would see.
+
+The finished code, run again on two moments of that day at six stops, gave 75 of these estimates whose bus
+we saw: 58 in the range, 15 after it and 2 before it, give or take a minute.
+
+Up to 3 minutes after the planned time, 10 to 14% of the buses had already passed without us knowing.
+Later it is too many (29% at 6 minutes), so the app stops there. At its first stop a bus leaves on time
+and keeps the timetable.
+
 ## Limits
 
 - One day, a Thursday, and one stop in each place.
 - Some buses that were still on the way had a range that was already over. The app then says nothing about them.
-- Only buses that already left, that report a position and that are within about 5 km get an estimate.
+- A bus on the road needs a position within about 5 km.
+- A bus that has not left needs a bus of the same line that passed the stop in the last 90 minutes.

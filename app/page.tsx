@@ -349,7 +349,7 @@ export default function Page() {
               </button>
               <button className="star" aria-pressed={lineSaved(d)} aria-label={`מועדפים: ${d.line && `קו ${d.line} `}לכיוון ${d.headsign}`} onClick={(e) => { pulse(e.currentTarget); toggleLine(d); }}><SwapIcon on={lineSaved(d)} off="☆" onIcon="★" /></button></div></li>;
           })}</ul></div>}
-          {!!coming?.length && <p className="hint">נגיעה בקו מציגה איפה היו האוטובוסים שלו לפני כמה דקות. ☆ מוסיף את הקו למסך הבית.{coming.some((d) => d.estimate) && " הערכה: לפי המיקום של האוטובוס לפני כמה דקות. רוב האוטובוסים מגיעים בטווח הזה, אבל לא כולם."}</p>}
+          {!!coming?.length && <p className="hint">נגיעה בקו מציגה איפה היו האוטובוסים שלו לפני כמה דקות. ☆ מוסיף את הקו למסך הבית.{coming.some((d) => d.estimate) && " הערכה: לפי המיקום של האוטובוס לפני כמה דקות, ואם עוד לא יצא, לפי האיחור של הקודמים בקו. רוב האוטובוסים מגיעים בטווח הזה, אבל לא כולם."}</p>}
         </>}
 
         {view === "plan" && <>

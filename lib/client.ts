@@ -98,6 +98,12 @@ export function wait(d: Departure): string {
 }
 /** A range like "9 to 64 minutes" says no more than "over 9". */
 const tooWide = (from: number, to: number) => to >= 60 || to - from > 20;
+/** "מחר" or the weekday for a time on another day. Not for the next hours of a night out. Before Shabbat the next bus is often a day away. */
+export function otherDay(iso: string): string {
+  const date = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }), t = Date.parse(iso), now = Date.now();
+  if (date(t) === date(now) || t - now < 3 * 3600000) return "";
+  return Date.parse(date(t)) - Date.parse(date(now)) === 864e5 ? "מחר" : new Date(t).toLocaleDateString("he-IL", { weekday: "short", timeZone: "Asia/Jerusalem" });
+}
 /** The same for a small square: a number or a range, and whether it counts minutes. */
 export function waitShort(d: Departure): { text: string; minutes: boolean } {
   const m = Math.max(0, minutesUntil(d.time)), last = d.estimate && "latest" in d.estimate ? minutesUntil(d.estimate.latest) : m;
