@@ -14,6 +14,10 @@ positions and trip planning. Hebrew, installable on a phone.
 Open http://localhost:3000, then http://localhost:3000/status to check that
 every data source answers.
 
+## iPhone app
+
+A native app is in `ios/`. See `ios/README.md`.
+
 ## Deploy to Vercel
 
 1. Put this folder in a GitHub repository.

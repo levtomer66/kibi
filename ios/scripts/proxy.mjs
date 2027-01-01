@@ -30,6 +30,7 @@ http.createServer(async (q, r) => {
     const { code, text } = await get(path + url.search), name = path.split("/")[2], on = (s) => scenario.startsWith(s);
     if (code !== 200) return end(code, text);
     if (name === "plan" && on("later")) return end(200, shift(text, 60));
+    if (name === "plan" && on("soon")) return end(200, shift(text, 5));   // a reminder 5 minutes before comes after about two minutes
     if (name === "plan" && on("prices")) return end(200, JSON.stringify(prices(JSON.parse(text))));
     if (name === "departures" && on("live")) return end(200, JSON.stringify(withLive(JSON.parse(text))));
     if (name === "departures" && on("two")) { const [five] = JSON.parse(text); return end(200, JSON.stringify([five, { ...five, id: "other", headsign: "בת ים" }])); }

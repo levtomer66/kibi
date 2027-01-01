@@ -24,6 +24,9 @@ Run the app by hand against the mock instead of the real services:
     TRANSITOUS_URL=http://localhost:4001 OPENBUS_URL=http://localhost:4001 \
       NEXT_PUBLIC_MAP_STYLE=http://localhost:4001/style npm run dev -- -p 3100
 
+The native iPhone app is in `ios/`, in Swift. Read `ios/README.md` before you touch it. It uses the live `app/api`,
+so a change there must keep working for phones with an older app.
+
 ## Rules
 
 - Keep it free to run. No paid services, API keys, database, ads or analytics without asking.
@@ -53,6 +56,7 @@ Run the app by hand against the mock instead of the real services:
 
 ## Gotchas
 
+- `ios/Kibi/Logic` is a second copy of the rules in `lib/`. Change both together, then run `npx tsx ios/scripts/golden.ts`.
 - MapLibre's worker is copied to `public/maplibre-worker.mjs` by `postinstall`. If the map stays blank, run `npm install` again.
 - MapLibre 6 draws Hebrew by itself. Do not add an RTL plugin.
 - MOTIS `map/stops` takes `min` as the lower right corner and `max` as the upper left.

@@ -1,0 +1,727 @@
+{
+ "now": "2026-12-31T20:00:00.000Z",
+ "board": [
+  {
+   "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+   "line": "66",
+   "headsign": "פתח תקווה, מסוף משה ארנס",
+   "agency": "דן",
+   "mode": "BUS",
+   "time": "2026-12-31T10:28:00Z",
+   "scheduled": "2026-12-31T10:28:00Z",
+   "realTime": false,
+   "cancelled": false,
+   "lineRef": "2533",
+   "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+  },
+  {
+   "id": "20261231_11:49_il-Israel-MOT_1_532823-2026-12-31T10:37:00Z",
+   "line": "",
+   "headsign": "באר שבע מרכז",
+   "agency": "רכבת ישראל",
+   "mode": "REGIONAL_RAIL",
+   "time": "2026-12-31T10:37:00Z",
+   "scheduled": "2026-12-31T10:37:00Z",
+   "realTime": false,
+   "cancelled": false,
+   "lineRef": "43491",
+   "tripId": "20261231_11:49_il-Israel-MOT_1_532823"
+  },
+  {
+   "id": "20261231_12:04_il-Israel-MOT_585245717_311226-2026-12-31T10:35:00Z",
+   "line": "1",
+   "headsign": "בת ים, הקוממיות",
+   "agency": "תבל",
+   "mode": "TRAM",
+   "time": "2026-12-31T10:35:00Z",
+   "scheduled": "2026-12-31T10:35:00Z",
+   "realTime": false,
+   "cancelled": false,
+   "lineRef": "34447",
+   "tripId": "20261231_12:04_il-Israel-MOT_585245717_311226"
+  }
+ ],
+ "estimates": [
+  {
+   "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+   "line": "66",
+   "headsign": "פתח תקווה, מסוף משה ארנס",
+   "agency": "דן",
+   "mode": "BUS",
+   "time": "2026-12-31T20:05:00.000Z",
+   "scheduled": "2026-12-31T10:28:00Z",
+   "realTime": false,
+   "cancelled": false,
+   "lineRef": "2533",
+   "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+   "estimate": {
+    "from": "2026-12-31T19:51:00.000Z",
+    "latest": "2026-12-31T20:09:00.000Z"
+   }
+  },
+  {
+   "id": "20261231_11:49_il-Israel-MOT_1_532823-2026-12-31T10:37:00Z",
+   "line": "",
+   "headsign": "באר שבע מרכז",
+   "agency": "רכבת ישראל",
+   "mode": "REGIONAL_RAIL",
+   "time": "2026-12-31T19:59:00.000Z",
+   "scheduled": "2026-12-31T10:37:00Z",
+   "realTime": false,
+   "cancelled": false,
+   "lineRef": "43491",
+   "tripId": "late",
+   "estimate": {
+    "from": "2026-12-31T19:51:00.000Z",
+    "latest": "2026-12-31T20:02:00.000Z"
+   }
+  },
+  {
+   "id": "20261231_11:49_il-Israel-MOT_1_532823-2026-12-31T10:37:00Z",
+   "line": "",
+   "headsign": "באר שבע מרכז",
+   "agency": "רכבת ישראל",
+   "mode": "REGIONAL_RAIL",
+   "time": "2026-12-31T10:37:00Z",
+   "scheduled": "2026-12-31T10:37:00Z",
+   "realTime": false,
+   "cancelled": false,
+   "lineRef": "43491",
+   "tripId": "gone",
+   "estimate": {
+    "passed": true
+   }
+  }
+ ],
+ "merged": [
+  [
+   "20261231_12:04_il-Israel-MOT_585245717_311226",
+   "2026-12-31T10:35:00Z"
+  ],
+  [
+   "20261231_11:49_il-Israel-MOT_1_532823",
+   "2026-12-31T10:37:00Z"
+  ],
+  [
+   "late",
+   "2026-12-31T19:59:00.000Z"
+  ],
+  [
+   "20261231_12:28_il-Israel-MOT_499255_301226",
+   "2026-12-31T20:05:00.000Z"
+  ]
+ ],
+ "cases": [
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T19:59:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "עכשיו",
+   "text": "עכשיו",
+   "minutes": false,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "עכשיו",
+   "text": "עכשיו",
+   "minutes": false,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:00:24.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "עכשיו",
+   "text": "עכשיו",
+   "minutes": false,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:00:30.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "1 דק׳",
+   "text": "1",
+   "minutes": true,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:01:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "1 דק׳",
+   "text": "1",
+   "minutes": true,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:07:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "7 דק׳",
+   "text": "7",
+   "minutes": true,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:59:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "59 דק׳",
+   "text": "59",
+   "minutes": true,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T21:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "1:00 שע׳",
+   "text": "23:00",
+   "minutes": false,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T21:15:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "1:15 שע׳",
+   "text": "23:15",
+   "minutes": false,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T22:59:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "2:59 שע׳",
+   "text": "00:59",
+   "minutes": false,
+   "otherDay": "",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T23:01:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "3:01 שע׳",
+   "text": "01:01",
+   "minutes": false,
+   "otherDay": "מחר",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2027-01-01T06:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "10:00 שע׳",
+   "text": "08:00",
+   "minutes": false,
+   "otherDay": "מחר",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2027-01-01T21:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "25:00 שע׳",
+   "text": "23:00",
+   "minutes": false,
+   "otherDay": "מחר",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2027-01-03T14:40:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "66:40 שע׳",
+   "text": "16:40",
+   "minutes": false,
+   "otherDay": "יום א׳",
+   "source": "לפי הלוח"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:04:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": true,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226"
+   },
+   "wait": "4 דק׳",
+   "text": "4",
+   "minutes": true,
+   "otherDay": "",
+   "source": "זמן אמת"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "passed": true
+    }
+   },
+   "wait": "עכשיו",
+   "text": "עכשיו",
+   "minutes": false,
+   "otherDay": "",
+   "source": "כנראה כבר עבר"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:01:00.000Z"
+    }
+   },
+   "wait": "עכשיו",
+   "text": "עכשיו",
+   "minutes": false,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:04:00.000Z"
+    }
+   },
+   "wait": "עד 4 דק׳",
+   "text": "0–4",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T19:58:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:09:00.000Z"
+    }
+   },
+   "wait": "עד 9 דק׳",
+   "text": "0–9",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:25:00.000Z"
+    }
+   },
+   "wait": "בקרוב",
+   "text": "0+",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:00:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T21:10:00.000Z"
+    }
+   },
+   "wait": "בקרוב",
+   "text": "0+",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:03:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:03:00.000Z"
+    }
+   },
+   "wait": "כ־3 דק׳",
+   "text": "3",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:03:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:04:00.000Z"
+    }
+   },
+   "wait": "3–4 דק׳",
+   "text": "3–4",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:06:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:13:00.000Z"
+    }
+   },
+   "wait": "6–13 דק׳",
+   "text": "6–13",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:06:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:26:00.000Z"
+    }
+   },
+   "wait": "6–26 דק׳",
+   "text": "6–26",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:06:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T20:27:00.000Z"
+    }
+   },
+   "wait": "מעל 6 דק׳",
+   "text": "6+",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:09:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T21:04:00.000Z"
+    }
+   },
+   "wait": "מעל 9 דק׳",
+   "text": "9+",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  },
+  {
+   "departure": {
+    "id": "20261231_12:28_il-Israel-MOT_499255_301226-2026-12-31T10:28:00Z",
+    "line": "66",
+    "headsign": "פתח תקווה, מסוף משה ארנס",
+    "agency": "דן",
+    "mode": "BUS",
+    "time": "2026-12-31T20:45:00.000Z",
+    "scheduled": "2026-12-31T19:57:00.000Z",
+    "realTime": false,
+    "cancelled": false,
+    "lineRef": "2533",
+    "tripId": "20261231_12:28_il-Israel-MOT_499255_301226",
+    "estimate": {
+     "from": "2026-12-31T19:51:00.000Z",
+     "latest": "2026-12-31T21:01:00.000Z"
+    }
+   },
+   "wait": "מעל 45 דק׳",
+   "text": "45+",
+   "minutes": true,
+   "otherDay": "",
+   "source": "הערכה, בלוח 21:57"
+  }
+ ]
+}

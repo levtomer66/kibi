@@ -14,7 +14,7 @@ commit, and report briefly before starting the next.
 | --- | --- |
 | Cost | $0 to run. No paid service without the owner's approval. |
 | Hosting | Vercel Hobby (personal, non-commercial use only) |
-| App type | Installable web app, not native |
+| App type | Installable web app, and since 1 January 2027 also a native iPhone app in `ios/` |
 | Routing, stops, timetables, address search | Transitous (hosted MOTIS API) |
 | Live bus positions | Open Bus Stride API (Hasadna) |
 | Map | MapLibre with OpenFreeMap. No Google. |
@@ -148,7 +148,7 @@ accessibility check does not replace trying a screen reader.
 
 **Done when:** estimates match the official price for at least 10 varied trips. Done for prices: all 19 examples in `docs/fares.md` match, in `tests/unit/fares.test.ts`. For the trips with a change the stop of the change is our assumption.
 
-**Before 25 January 2027:** check the ministry's price table again and update `PRICES` in `lib/fares.ts`. Trips from that day on already say that the price may have changed.
+**Before 25 January 2027:** check the ministry's price table again and update `PRICES` in `lib/fares.ts` and in `ios/Kibi/Logic/Fares.swift`. Trips from that day on already say that the price may have changed.
 
 ## Phase 6: Alerts, only if wanted
 
@@ -165,7 +165,7 @@ accessibility check does not replace trying a screen reader.
 
 ## Not in scope
 
-Charging fares, scraping other apps, ads, analytics, user accounts, native apps.
+Charging fares, scraping other apps, ads, analytics, user accounts, a native Android app.
 
 ## Ask the owner before
 

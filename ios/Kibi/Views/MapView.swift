@@ -10,7 +10,7 @@ struct MapView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(model) }
     func makeUIView(context: Context) -> MLNMapView {
-        let m = MLNMapView(frame: .zero, styleJSON: MapStyle.plain(dark: scheme == .dark))
+        let m = SpokenMap(frame: .zero, styleJSON: MapStyle.plain(dark: scheme == .dark))
         m.automaticallyAdjustsContentInset = false
         m.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: height * 0.36, right: 0)
         m.minimumZoomLevel = 6
@@ -134,7 +134,7 @@ struct MapView: UIViewRepresentable {
                 } else { let b = BusPoint(); b.set(v); buses[v.id] = b; added.append(b) }
             }
             if !added.isEmpty { map.addAnnotations(added) }
-            map.accessibilityValue = "\(new.count) כלי רכב"
+            (map as? SpokenMap)?.count = new.count
         }
         func mapView(_ m: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
             if let b = annotation as? BusPoint {
@@ -250,4 +250,10 @@ private final class RiderView: MLNAnnotationView {
         isUserInteractionEnabled = false
     }
     required init?(coder: NSCoder) { nil }
+}
+
+/// MapLibre reads out the zoom level. The number of buses says more.
+private final class SpokenMap: MLNMapView {
+    var count = 0
+    override var accessibilityValue: String? { get { "\(count) כלי רכב" } set {} }
 }

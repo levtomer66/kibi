@@ -3,6 +3,7 @@ import SwiftUI
 /// Cards that float on the map, so that the map stays usable above them.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var size
     /// The most height that the cards may take.
     let most: Double
     @State private var content = 400.0
@@ -15,8 +16,8 @@ struct HomeView: View {
                 GetOffCard(); BusCard(); ReminderCard()
                 if let first = model.saved.stops.first { StopCard(stop: first) } else { hello }
                 Button { model.planTo(nil) } label: {
-                    HStack(spacing: 12) { Image(systemName: "magnifyingglass").fontWeight(.bold); Text("נו, לאן?"); Typed(words: ["דיזנגוף", "עבודה", "קיבינימט", "טיזנאמו"]); Spacer(minLength: 0) }
-                        .rem(1.3, .bold).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Color.onBrand).padding(.horizontal, 22).frame(maxWidth: .infinity, minHeight: 62).card(31, .brand, floats: true)
+                    HStack(spacing: 12) { Image(systemName: "magnifyingglass").fontWeight(.bold); Text("נו, לאן?"); if !size.isAccessibilitySize { Typed(words: ["דיזנגוף", "עבודה", "קיבינימט", "טיזנאמו"]).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true) }; Spacer(minLength: 0) }
+                        .rem(1.3, .bold).foregroundStyle(Color.onBrand).padding(.horizontal, 22).frame(maxWidth: .infinity, minHeight: 62).card(31, .brand, floats: true)
                 }
                 .buttonStyle(Squash()).accessibilityLabel("נו, לאן?")
                 Beside(spacing: 10) { pinned("הבית", model.saved.home); pinned("העבודה", model.saved.work) }

@@ -84,8 +84,11 @@ private struct Notices: View {
 private struct Panel: View {
     @Environment(AppModel.self) private var model
     let full: Double, bottom: Double
+    @Environment(\.dynamicTypeSize) private var size
     @State private var tall: Bool?
+    @State private var width = 390.0
     @GestureState private var pull = 0.0
+    private var pinned: Bool { !size.isAccessibilitySize || model.getOff?.watch?.near == true }
     private var isTall: Bool { tall ?? [.plan, .edit, .log].contains(model.screen) }
 
     var body: some View {
@@ -104,16 +107,19 @@ private struct Panel: View {
             .gesture(DragGesture(minimumDistance: 8).updating($pull) { v, s, _ in s = v.translation.height }.onEnded { v in
                 animated { if v.predictedEndTranslation.height < -60 { tall = true } else if v.predictedEndTranslation.height > 60 { tall = false } }
             })
+            // Stays in sight while the rider scrolls. Very large text needs the room, until it is time to get off.
+            if pinned { GetOffCard().padding(.horizontal, 16).padding(.top, 10) }
             Remembers(screen: model.screen) { content.padding(16).padding(.bottom, bottom) }
         }
         .frame(minHeight: height == nil ? 0 : nil).frame(height: height.map { max(200, $0) })
         .background(Color.page).clipShape(.rect(topLeadingRadius: 22, topTrailingRadius: 22))
         .shadow(color: Color(hex: 0x12302f, 0.18), radius: 12, y: -4)
         .padding(.bottom, height == nil ? 0 : -bottom)
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
         .gesture(back)
     }
     /// The swipe that iPhone riders expect, from the side where a Hebrew screen came from.
-    private var back: some Gesture { DragGesture(minimumDistance: 20).onEnded { v in if v.startLocation.x > 360 || v.startLocation.x < 28, abs(v.translation.width) > 80, abs(v.translation.height) < 60, v.startLocation.x < 28 ? v.translation.width > 0 : v.translation.width < 0 { model.goBack() } } }
+    private var back: some Gesture { DragGesture(minimumDistance: 20).onEnded { v in if v.startLocation.x > width - 28 || v.startLocation.x < 28, abs(v.translation.width) > 80, abs(v.translation.height) < 60, v.startLocation.x < 28 ? v.translation.width > 0 : v.translation.width < 0 { model.goBack() } } }
 
     @ViewBuilder private var header: some View {
         switch model.screen {
@@ -121,7 +127,7 @@ private struct Panel: View {
             if let s = model.stop {
                 Header(title: s.name, detail: s.code.map { "תחנה \($0)" }) {
                     let on = model.isSaved(s)
-                    Button { model.toggle(s) } label: { Label(on ? "שמורה" : "שמירה", systemImage: on ? "star.fill" : "star").contentTransition(.symbolEffect(.replace)) }.accessibilityAddTraits(on ? .isSelected : []).sensoryFeedback(.success, trigger: on) { !$0 && $1 }
+                    Button { model.toggle(s) } label: { Label(on ? "שמורה" : "שמירה", systemImage: on ? "star.fill" : "star").contentTransition(.symbolEffect(.replace)).modifier(ShortLabel()) }.accessibilityLabel(on ? "שמורה" : "שמירה").accessibilityAddTraits(on ? .isSelected : []).sensoryFeedback(.success, trigger: on) { !$0 && $1 }
                 }
             }
         case .trip:
@@ -138,7 +144,8 @@ private struct Panel: View {
     }
     @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GetOffCard(); BusCard()
+            if !pinned { GetOffCard() }
+            BusCard()
             switch model.screen {
             case .stop: StopView()
             case .plan: PlanView()
@@ -221,4 +228,10 @@ struct BusCard: View {
             .padding(.horizontal, 12).padding(.vertical, 6).card(floats: model.screen == .home).transition(.opacity)
         }
     }
+}
+
+/// Only the star when there is no room for the word.
+private struct ShortLabel: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
+    func body(content: Content) -> some View { if size.isAccessibilitySize { content.labelStyle(.iconOnly) } else { content.labelStyle(.titleAndIcon) } }
 }

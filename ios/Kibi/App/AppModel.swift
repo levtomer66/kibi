@@ -53,7 +53,11 @@ let here = "המיקום שלי"
     @ObservationIgnored private let monitor = NWPathMonitor()
 
     init() {
-        monitor.pathUpdateHandler = { [weak self] path in
+        #if DEBUG
+        // The simulator always has a connection, so tests say when there is none.
+        if ProcessInfo.processInfo.environment["KIBI_OFFLINE"] != nil { online = false; return }
+        #endif
+        monitor.pathUpdateHandler = { @Sendable [weak self] path in
             let ok = path.status != .unsatisfied
             Task { @MainActor in self?.online = ok }
         }
