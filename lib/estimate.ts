@@ -79,10 +79,13 @@ export function stopIndex(trip: Pick<TripDetails, "stops">, stopId: string, sche
  * `vehicle` must already be matched to the trip, with matchVehicle(). `stop` is
  * an index in `trip.stops`, because a trip can visit a stop twice. Every status
  * but "estimate" and "passed" means: show the timetable.
+ *
+ * `ahead` tells how long earlier buses took between two places of the route, in
+ * milliseconds. With it the range is narrower and right more often.
  */
 export function estimateArrival(
   trip: TripDetails, vehicle: Pick<Vehicle, "lat" | "lon" | "recordedAt">, stop: number, now: number | Date,
-  { maxAgeMinutes = MAX_AGE_MINUTES }: { maxAgeMinutes?: number } = {},
+  { maxAgeMinutes = MAX_AGE_MINUTES, ahead }: { maxAgeMinutes?: number; ahead?: (from: number, to: number) => number | undefined } = {},
 ): Estimate {
   const recorded = time(vehicle.recordedAt), age = Number(now) - recorded, start = time(trip.start);
   if (!trip.stops[stop] || trip.stops.length < 2 || ![age, start, vehicle.lat, vehicle.lon].every(Number.isFinite)) return unclear("bad-input");
@@ -122,8 +125,11 @@ export function estimateArrival(
   const delay = chosen[0].delay;
   if (chosen.length > 1 && spread(chosen) > SAME_DELAY) return unclear("several-places");
   if (scheduled === undefined || delay === undefined) return unclear("no-timetable");
-  const arrival = scheduled + delay;
-  const latest = arrival + Math.max(0, arrival - recorded) * (slowest(recorded - start, delay) - 1);
+  const left = Math.max(0, scheduled + delay - recorded), pace = ownPace(recorded - start, delay);
+  const before = low === high && left > 0 ? ahead?.(chosen[0].along, low) : undefined;
+  const expected = before === undefined ? undefined : before * AHEAD_SHARE + left * pace * OWN_SHARE;
+  const arrival = expected === undefined ? scheduled + delay : recorded + expected * SOONEST;
+  const latest = expected === undefined ? arrival + left * (pace * 1.25 - 1) : recorded + expected * LATEST;
   if (latest < Number(now) - GRACE) return unclear("overdue");
   return {
     status: "estimate", arrival: new Date(arrival).toISOString(), scheduled: new Date(scheduled).toISOString(),
@@ -132,14 +138,20 @@ export function estimateArrival(
 }
 
 /**
+ * What the time of the buses ahead counts, and what this bus's own pace. Then how
+ * far from the result the range begins and ends. Measured in docs/estimates.md.
+ */
+const AHEAD_SHARE = 0.67, OWN_SHARE = 0.28, SOONEST = 0.8, LATEST = 1.25;
+
+/**
  * A late bus usually falls further behind. This says how many times longer than
- * planned the rest of the way can take: as slow as the bus went until now, and a
- * quarter more. At the start of the way, where little is known, the usual pace of
+ * planned the rest of the way takes at the pace of the bus until now. The range
+ * without buses ahead goes a quarter beyond it. At the start of the way, where little is known, the usual pace of
  * all buses counts as well. Measured in docs/estimates.md.
  */
-function slowest(driven: number, delay: number): number {
+function ownPace(driven: number, delay: number): number {
   const usual = 8 * MINUTE, planned = Math.max(MINUTE, driven - delay);
-  return Math.min(3, Math.max(1, (driven + usual * 1.4) / (planned + usual))) * 1.25;
+  return Math.min(3, Math.max(1, (driven + usual * 1.4) / (planned + usual)));
 }
 
 type Place = { along: number; delay?: number };

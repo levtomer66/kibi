@@ -13,7 +13,32 @@ them, and compared the estimate with the time the bus really passed (known to ab
 - "Planned time plus the delay so far" is rarely later than the bus, so it is a safe earliest time.
 - The clocks are right: positions are dated within about half a minute of their snapshot.
 
-## What we show
+## The buses ahead
+
+For a bus on the road we look how long the last four buses of its line really took from the place of the
+bus to the stop (`lib/ahead.ts`), and add how this bus did until now: 0.67 of the first and 0.28 of the
+second. The range goes from 0.8 to 1.25 times the result.
+
+Measured on 1,067 rides of two lines in each of twelve places, on 30 and 31 December 2026, as a
+rider would see them every 4 minutes with positions that were 9 minutes old. The numbers were chosen on
+31 December (on half of the places, checked on the other half). 30 December, a Wednesday, was used for checking only.
+
+| | Before | With the buses ahead | Before, 30 December | With them, 30 December |
+| --- | --- | --- | --- | --- |
+| Typical distance from the middle of the range | 2.8 minutes | 2.2 | 2.6 | 2.2 |
+| The same in the worst fifth, more than | 5.7 minutes | 4.7 | 5.2 | 4.5 |
+| In the range, give or take a minute | 67% | 71% | 67% | 70% |
+| Width of the range | 8.5 minutes | 6.8 | 7.6 | 6.2 |
+
+With positions 13 minutes old: 3.4 minutes before and 2.6 now.
+
+- The speed that a bus reports hardly helps: 0.01 minutes. By the time we see it, it is 9 minutes old, and
+  half of the buses stand still at any moment. Distance divided by speed was off by 9 to 20 minutes.
+- The speed of the last 10 minutes helps less than the pace since the first stop.
+- When the range is almost over (its middle within 3 minutes), 28% of the buses had already passed (34% before). Only newer positions can fix that.
+- Without a bus ahead (about 15% of the answers) the range below is used.
+
+## Without a bus ahead
 
 From "planned time plus the delay so far" to the same way at the bus's own pace until now and a quarter more.
 

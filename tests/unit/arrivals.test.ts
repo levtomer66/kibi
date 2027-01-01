@@ -90,3 +90,35 @@ test("a bus that has not left yet is judged by the one before it, and only then"
   t.mock.timers.tick(200000);
   assert.deepEqual(await estimates("next"), []);
 });
+
+test("the buses ahead are asked for once by their rides, and a failure leaves the plain estimate", async (t) => {
+  type Place = { stopId: string; lat: number; lon: number; scheduledDeparture: string };
+  const real = fixture<{ legs: { tripId: string; routeId: string; from: Place; intermediateStops: Place[] }[] }>("trip"), leg = real.legs[0];
+  const row = fixture<object[]>("siri_line_2517")[0], bus = leg.intermediateStops[1], mine = leg.intermediateStops[2];
+  const recorded = Date.parse(bus.scheduledDeparture) + 6 * 60000, asked: string[] = [];
+  const before = new Date(Date.parse(leg.from.scheduledDeparture) - 20 * 60000).toISOString();
+  const seen = (p: { lat: number; lon: number }, minutes: number, more: object) =>
+    ({ ...row, siri_route__line_ref: 2517, lat: p.lat, lon: p.lon, recorded_at_time: new Date(recorded + minutes * 60000).toISOString(), ...more });
+  const mates = { siri_ride__id: 77, siri_ride__vehicle_ref: "ahead", siri_ride__scheduled_start_time: before };
+  const answer = async (stop: string, fail: boolean) => {
+    t.mock.method(globalThis, "fetch", (url: string) => {
+      const u = new URL(url), ids = u.searchParams.get("siri_rides__ids");
+      if (ids) asked.push(ids);
+      if (ids && fail) return Promise.resolve(new Response("", { status: 500 }));
+      const close = Number(u.searchParams.get("lat__lower_or_equal")) - Number(u.searchParams.get("lat__greater_or_equal")) < 0.01;
+      // The bus ahead crept from the beginning to far beyond the stop: 50 metres in a minute.
+      const way = Array.from({ length: 180 }, (_, i) => seen(mine, i - 185, { ...mates, distance_from_journey_start: i * 50 }));
+      return Promise.resolve(Response.json(url.includes("/trip?") ? real
+        : url.includes("stoptimes") ? { stopTimes: [{ mode: "BUS", realTime: false, tripId: leg.tripId, routeId: leg.routeId, routeShortName: "63", place: { ...mine, departure: mine.scheduledDeparture } }] }
+        : !url.includes("siri_vehicle_locations") ? [] : ids ? way
+        : close ? [seen(mine, -20, mates)] : [seen(bus, 0, { siri_ride__scheduled_start_time: leg.from.scheduledDeparture })]));
+    });
+    const [e] = await estimates(stop);
+    return [e.time, e.estimate && "latest" in e.estimate ? e.estimate.latest : ""].map((x) => (Date.parse(x) - recorded) / 60000);
+  };
+  t.mock.timers.enable({ apis: ["Date"], now: recorded + 30000 });
+  // The failure is not remembered, so the next answer has the buses ahead.
+  const plain = await answer("ahead", true), slow = await answer("ahead", false);
+  assert.deepEqual(asked, ["77", "77"]);
+  assert.ok(slow[1] > plain[1] && slow[0] > plain[0], `${slow} ${plain}`);
+});

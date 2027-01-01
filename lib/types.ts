@@ -15,7 +15,11 @@ export type Vehicle = {
   scheduledStart?: string;
 };
 /** Where a bus was at one moment, to see when it passed a stop. */
-export type Past = { lat: number; lon: number; lineRef: string; vehicle: string; recordedAt: string; scheduledStart: string };
+export type Past = {
+  lat: number; lon: number; lineRef: string; vehicle: string; recordedAt: string; scheduledStart: string;
+  /** The number of the ride in Open Bus, and metres from the beginning of its route. */
+  ride?: number; along?: number;
+};
 export type LegStop = { name: string; lat: number; lon: number; code?: string };
 export type Leg = {
   mode: string; line: string; headsign: string; agency: string;

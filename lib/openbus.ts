@@ -13,7 +13,7 @@ const USUAL_DELAY = 8, MAX_DELAY = 45;
 type RawLocation = {
   id: number; lat: number; lon: number; bearing: number | null; recorded_at_time: string;
   siri_route__line_ref: number; siri_route__operator_ref?: number; siri_ride__vehicle_ref?: string | null; siri_ride__id?: number;
-  siri_ride__scheduled_start_time?: string | null;
+  siri_ride__scheduled_start_time?: string | null; distance_from_journey_start?: number | null;
 };
 type RawSnapshot = { snapshot_id: string; etl_status: string };
 type RawRoute = { line_ref: number; route_short_name?: string; route_long_name?: string; agency_name?: string; route_type?: string };
@@ -72,15 +72,16 @@ async function lastLoaded(): Promise<number> {
   return Math.abs(now - loaded.checked) < 300000 ? loaded.time : now - USUAL_DELAY * 60000;
 }
 
-/** All positions in a small box in the last minutes, newest first, to see when buses passed. */
-export async function pastPositions(box: Box, minutes: number): Promise<Past[]> {
+/** All positions in a box in the last minutes, newest first, to see when buses passed. In a big box, name the rides. */
+export async function pastPositions(box: Box, minutes: number, rides?: number[]): Promise<Past[]> {
   const rows = await list<RawLocation>("siri_vehicle_locations", {
     lat__greater_or_equal: String(box.south), lat__lower_or_equal: String(box.north), lon__greater_or_equal: String(box.west), lon__lower_or_equal: String(box.east),
     recorded_at_time_from: new Date(Date.now() - minutes * 60000).toISOString(), recorded_at_time_to: new Date(Date.now() + 60000).toISOString(),
-    order_by: "recorded_at_time desc", limit: "8000",
+    order_by: "recorded_at_time desc", limit: "8000", ...(rides && { siri_rides__ids: rides.join(",") }),
   });
   return rows.flatMap((r) => (r.lat && r.lon && r.siri_ride__scheduled_start_time
-    ? [{ lat: r.lat, lon: r.lon, lineRef: String(r.siri_route__line_ref), vehicle: r.siri_ride__vehicle_ref ?? "", recordedAt: r.recorded_at_time, scheduledStart: r.siri_ride__scheduled_start_time }] : []));
+    ? [{ lat: r.lat, lon: r.lon, lineRef: String(r.siri_route__line_ref), vehicle: r.siri_ride__vehicle_ref ?? "", recordedAt: r.recorded_at_time, scheduledStart: r.siri_ride__scheduled_start_time,
+      ride: r.siri_ride__id, along: r.distance_from_journey_start ?? undefined }] : []));
 }
 
 export async function liveVehicles(where: { box?: Box; lineRef?: string }): Promise<Vehicle[]> {

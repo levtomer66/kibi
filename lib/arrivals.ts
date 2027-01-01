@@ -1,10 +1,11 @@
+import { MOST, timeBetween } from "./ahead";
 import { estimateArrival, stopIndex } from "./estimate";
 import { expected, HISTORY, passes, sameLine } from "./history";
 import type { Box } from "./http";
 import { matchVehicle } from "./match";
 import { liveVehicles, pastPositions } from "./openbus";
 import { stopTimes, tripDetails } from "./transitous";
-import type { Departure, StopTime, Vehicle } from "./types";
+import type { Departure, Past, StopTime, Vehicle } from "./types";
 
 // Estimated times for one stop, from where the buses were some minutes ago. Buses
 // that have not left yet are judged by the buses before them (lib/history.ts).
@@ -21,6 +22,8 @@ const PLANNED_BACK = HISTORY + 45;
 const AROUND = 0.05;
 /** Trips loaded for one answer. They are kept, so the next answers need only the new ones. */
 const MOST_TRIPS = 30, AT_ONCE = 4;
+/** How long an answer waits for the way of the buses ahead. If it comes later, the next answer has it. */
+const WAIT = 6000;
 
 /** Trip ids begin with the day and time of the first departure in Israel, such as "20261231_17:20_". */
 export function startOf(iso: string): string {
@@ -47,6 +50,11 @@ const buses = kept(30, (key) => { const [south, west, north, east] = key.split("
 /** Enough to see every bus that stops here. In degrees, about 250 m. */
 const CLOSE = 0.0025;
 const past = kept(180, (key) => { const [lat, lon] = key.split(",").map(Number); return pastPositions({ south: lat - CLOSE, west: lon - CLOSE, north: lat + CLOSE, east: lon + CLOSE }, HISTORY + 15); });
+/** The whole way near the stop of the named rides. */
+const ways = kept(120, (key) => {
+  const [box, rides] = key.split("|"), [south, west, north, east] = box.split(",").map(Number);
+  return pastPositions({ south, west, north, east }, HISTORY + 45, rides.split(",").map(Number));
+});
 const boxAround = ({ lat, lon }: { lat: number; lon: number }): Box => {
   const r = (x: number) => Math.round(x * 100) / 100;
   return { south: r(lat - AROUND), west: r(lon - AROUND), north: r(lat + AROUND), east: r(lon + AROUND) };
@@ -64,16 +72,34 @@ export async function estimates(stopId: string): Promise<Departure[]> {
   const running = new Set(vehicles.flatMap((v) => (v.scheduledStart ? [startOf(v.scheduledStart) + v.lineRef] : [])));
   const known = planned.filter((d) => running.has(d.tripId!.slice(0, 15) + d.lineRef)).slice(0, MOST_TRIPS);
 
-  const found: Departure[] = [];
+  const found: Departure[] = [], ahead = await waysAhead(known, await earlier, [b.south, b.west, b.north, b.east].join());
   const queue = [...known];
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let d = queue.shift(); d; d = queue.shift()) {
-      const e = await estimateOne(d, vehicles).catch((x) => { console.error("estimate", x); return null; });
+      const e = await estimateOne(d, vehicles, ahead).catch((x) => { console.error("estimate", x); return null; });
       if (e) found.push(e);
     }
   }));
   const done = new Set(found.map((d) => d.id));
   return [...found, ...notLeft(planned.filter((d) => !done.has(d.id)), passes(rides, await earlier, (p) => startOf(p.scheduledStart) + p.lineRef), vehicles)];
+}
+
+/** The rides that passed the stop last, by line, with their way to it. Empty when that takes too long. */
+async function waysAhead(known: StopTime[], earlier: Past[], box: string): Promise<Map<string, Past[][]>> {
+  const passed = new Map<string, Set<number>>([...new Set(known.map((d) => d.lineRef!))].map((ref) => [ref, new Set()]));
+  const running = new Set(known.map((d) => d.tripId!.slice(0, 15) + d.lineRef));
+  for (const p of earlier) {   // newest first
+    const rides = passed.get(p.lineRef);
+    // One more than needed, because some have gaps.
+    if (rides && p.ride && rides.size <= MOST && !running.has(startOf(p.scheduledStart) + p.lineRef)) rides.add(p.ride);
+  }
+  const wanted = [...passed.values()].flatMap((r) => [...r]).sort((a, b) => a - b);
+  if (!wanted.length) return new Map();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<Past[]>((done) => { timer = setTimeout(() => done([]), WAIT); });
+  const positions = await Promise.race([ways(`${box}|${wanted}`), late]).catch((e) => { console.error("buses ahead", e); return []; });
+  clearTimeout(timer);
+  return new Map([...Map.groupBy(positions, (p) => p.lineRef)].map(([ref, all]) => [ref, [...Map.groupBy(all, (p) => p.ride).values()]]));
 }
 
 /** Buses that left after the newest position we have, or did not leave yet. */
@@ -91,11 +117,13 @@ function notLeft(planned: StopTime[], before: ReturnType<typeof passes>, vehicle
   });
 }
 
-async function estimateOne({ at, ...d }: StopTime, vehicles: Vehicle[]): Promise<Departure | null> {
+async function estimateOne({ at, ...d }: StopTime, vehicles: Vehicle[], ahead: Map<string, Past[][]>): Promise<Departure | null> {
   const trip = await tripDetails(d.tripId!), match = matchVehicle(trip, vehicles);
   const stop = at.id ? stopIndex(trip, at.id, d.scheduled) : -1;
   if (match.status !== "matched" || stop < 0) return null;
-  const e = estimateArrival(trip, match.vehicle, stop, Date.now(), { maxAgeMinutes: MAX_AGE });
+  const e = estimateArrival(trip, match.vehicle, stop, Date.now(), {
+    maxAgeMinutes: MAX_AGE, ahead: (from, to) => timeBetween(ahead.get(d.lineRef!) ?? [], from, to),
+  });
   if (e.status === "passed") return { ...d, estimate: { passed: true } };
   return e.status === "estimate" ? { ...d, time: new Date(Math.max(Date.parse(e.arrival), Date.now())).toISOString(), estimate: { from: match.vehicle.recordedAt, latest: e.latest } } : null;
 }
