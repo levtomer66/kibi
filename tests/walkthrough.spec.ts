@@ -280,6 +280,35 @@ test("places with names of the rider's own: add, plan to, change, remove and put
   await expect(chips).toHaveText(["הבית", "העבודה", "הגן"]);
 });
 
+test("when nothing runs until tomorrow, the trips, the stop and home say so", async ({ page }) => {
+  // Everything a day later, as on a Friday evening.
+  const tomorrow = (text: string) => text.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, (t) => new Date(Date.parse(t) + 864e5).toISOString());
+  for (const path of ["**/api/plan?*", "**/api/departures?*"]) await page.route(path, async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, body: tomorrow(await r.text()) });
+  });
+  await page.route("**/api/estimates?*", (route) => route.fulfill({ json: [] }));
+  await page.goto("/");
+  await openStop(page);
+  await expect(page.locator(".says")).toContainText(/עכשיו אין נסיעות.*היציאה הבאה מהתחנה: מחר, .* ב־\d\d:\d\d/);
+  await expect(page.locator(".board .newday")).toHaveCount(1);
+  await expect(page.locator(".board li").first()).toContainText("מחר");
+  await accessible(page);
+  await noOverflow(page);
+  await button(page, "שמירה").click();
+  await button(page, "חזרה").click();
+  await expect(page.locator(".favs .note")).toContainText(/עכשיו אין נסיעות\. הבאה: מחר/);
+
+  await pickDestination(page);
+  await button(page, "הצגת מסלולים").click();
+  await expect(page.locator(".says")).toContainText(/עכשיו אין נסיעות.*הנסיעה הראשונה: מחר/);
+  await expect(page.locator(".trips .day")).toHaveText(["מחר", "מחר"]);
+  await accessible(page);
+  await noOverflow(page);
+  await page.locator(".trips button").first().click();
+  await expect(page.locator(".sheet header .day")).toContainText("מחר, ");
+});
+
 test("what was removed can be put back, and a second tap removes nothing more", async ({ page }) => {
   await page.addInitScript(() => {
     const stop = (n: number) => ({ id: `s${n}`, name: `תחנה ${n}`, code: `${n}`, lat: 32.07, lon: 34.77 });

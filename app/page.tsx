@@ -10,6 +10,7 @@ import Kibi, { KibiSays } from "@/components/Kibi";
 import PlaceForm from "@/components/PlaceForm";
 import Pay from "@/components/Pay";
 import Remind, { ReminderSet } from "@/components/Remind";
+import Quiet from "@/components/Quiet";
 import RideLog, { useRides } from "@/components/RideLog";
 import SearchField from "@/components/SearchField";
 import Skeleton from "@/components/Skeleton";
@@ -18,6 +19,7 @@ import TripBar, { AxisTimes } from "@/components/TripBar";
 import { GlideIndicator, pulse, reflow, SwapIcon, toast } from "@/components/ux";
 import { isNow } from "@/lib/alight";
 import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, newPlace, samePlace, shekels, passed, source, typicalAge, useEstimates, withEstimates, useOnline, useSaved } from "@/lib/client";
+import { dayName, otherDay, quietUntil } from "@/lib/days";
 import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
 import type { Box } from "@/lib/http";
@@ -85,7 +87,7 @@ export default function Page() {
   const [planning, setPlanning] = useState<"idle" | "busy" | "failed">("idle");
   const [trip, setTrip] = useState<Trip | null>(null);
   const [order, setOrder] = useState<Order>("time");
-  const [pages, setPages] = useState<{ params: Record<string, string>; from: Place; to: Place; earlier?: string; later?: string } | null>(null);
+  const [pages, setPages] = useState<{ params: Record<string, string>; from: Place; to: Place; /** The time that the trips were asked for. */ asked: number; earlier?: string; later?: string } | null>(null);
   const [paging, setPaging] = useState<"idle" | "earlier" | "later" | "failed">("idle");
   const [fresh, setFresh] = useState(false);   // the trips have just arrived, and were not only shown again
   const [nearOpen, setNearOpen] = useState(false);
@@ -208,7 +210,7 @@ export default function Page() {
     if (when !== "now" && at) { params.time = new Date(at).toISOString(); if (when === "arrive") params.arriveBy = "1"; }
     try {
       const found = await api<TripPage>("plan", params);
-      if (run === planRun.current) { setTrips(found.trips); setFresh(true); setPages({ params, from: start, to, earlier: found.earlier, later: found.later }); setPlanning("idle"); }
+      if (run === planRun.current) { setTrips(found.trips); setFresh(true); setPages({ params, from: start, to, asked: params.time ? Date.parse(params.time) : Date.now(), earlier: found.earlier, later: found.later }); setPlanning("idle"); }
     } catch { if (run === planRun.current) setPlanning("failed"); }
   }
   async function more(side: "earlier" | "later") {
@@ -227,7 +229,7 @@ export default function Page() {
     const from = pages.from.name === HERE ? { ...pages.from, name: "נקודת המוצא" } : pages.from;
     const url = shareLink(location.origin, { from, to: pages.to, at: t.start });
     const rides = t.legs.filter((l) => l.mode !== "WALK").map((l) => `${kindName[kind(l.mode)]}${l.line ? ` ${l.line}` : ""}`).join(", ") || "הליכה";
-    const text = `נסיעה אל ${pages.to.name}: יציאה ב־${clock(t.start)}, הגעה ב־${clock(t.end)} (${rides})`;
+    const text = `נסיעה אל ${pages.to.name}: יציאה ${otherDay(t.start) ? `ב${new Date(t.start).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric", timeZone: "Asia/Jerusalem" })} ` : ""}ב־${clock(t.start)}, הגעה ב־${clock(t.end)} (${rides})`;
     try {
       if (navigator.share) { await navigator.share({ text, url }); return; }
       await navigator.clipboard.writeText(`${text}\n${url}`); toast("הקישור הועתק");
@@ -259,6 +261,9 @@ export default function Page() {
     save({ [key]: to }); pulse(button);
     if (old && old.name !== to.name) toast(key === "home" ? "כתובת הבית הוחלפה" : "כתובת העבודה הוחלפה", { action: "ביטול", onAction: () => save({ [key]: old }) });
   };
+  /** The first ride, when nothing runs at the time that was asked for. Walking is always possible, so it does not count. */
+  const firstRide = trips && pages && !pages.params.arriveBy ? quietUntil(trips.filter((t) => t.legs.some((l) => l.mode !== "WALK")).map((t) => t.start), pages.asked) : null;
+  const nextBus = coming ? quietUntil(coming.filter((d) => !d.cancelled && !passed(d)).map((d) => d.time), Date.now()) : null;
   const named = to && saved.places.find((p) => samePlace(p.place, to));
   const searchNear = me ?? area?.center ?? { lat: 32.07, lon: 34.78 };
   const pinned = (key: "home" | "work", label: string) => (
@@ -340,14 +345,17 @@ export default function Page() {
           <p className="sr" role="status">{!board && !boardFailed ? "טוענים זמנים" : ""}</p>
           {!board && !boardFailed && <Skeleton rows={4} />}
           {coming?.length === 0 && <KibiSays mood="asleep" say="שקט פה.">אין יציאות קרובות מהתחנה הזאת.</KibiSays>}
+          {nextBus && <Quiet what="stop" first={nextBus} asked={Date.now()} now />}
           {!!coming?.length && <div className="ux-reveal">
           <p className="nowline"><span><span className="sr">עכשיו </span>{clock(new Date().toISOString())}</span></p>
           <ul className="board">{coming.map((d, i) => {
             const on = !!line && line.ref === d.lineRef;
             // Only what really leaves counts as an end of the wait.
             const before = coming.slice(0, i).findLast((x) => !x.cancelled && !passed(x)), wait = Math.round((Date.parse(d.time) - (before ? Date.parse(before.time) : Date.now())) / 60000);
+            const day = otherDay(d.time);
             return <li key={d.id} className={`${kind(d.mode)} ${d.cancelled || passed(d) ? "gone" : d.realTime ? "now" : d.estimate ? "guess" : ""}`} style={{ paddingTop: `${0.5 + spaceFor(i ? Math.min(wait, minutesUntil(d.time) - minutesUntil(coming[i - 1].time)) : wait)}rem` }}>
-              {wait >= 20 && !d.cancelled && !passed(d) && <small className="pause">{duration(wait)} בלי יציאות</small>}
+              {wait >= 20 && !(nextBus && !i) && !d.cancelled && !passed(d) && <small className="pause">{duration(wait)} בלי יציאות</small>}
+              {day && day !== (i ? otherDay(coming[i - 1].time) : "") && <strong className="newday">{dayName(d.time)}</strong>}
               <time>{clock(d.time)}</time>
               <div className={on ? "card on" : "card"}><button disabled={!d.lineRef} aria-pressed={on} className="dep" onClick={() => d.lineRef && setLine({ ref: d.lineRef, name: d.line })}>
                 <Badge mode={d.mode} line={d.line} />
@@ -383,13 +391,14 @@ export default function Page() {
           {planning === "failed" && <KibiSays mood="stuck" say={online ? "נתקענו." : "אין קליטה."} alert>{online ? "תכנון הנסיעה לא זמין כרגע. כדאי לנסות שוב בעוד רגע." : "אין חיבור לרשת, ולכן אי אפשר לתכנן נסיעה."}</KibiSays>}
           <p className="sr" role="status">{planning === "busy" ? "מחפשים מסלולים" : trips ? `${trips.length} מסלולים` : ""}</p>
           {trips?.length === 0 && <KibiSays say="לשם אני לא מגיע.">לא מצאנו מסלול. אפשר לנסות שעה אחרת או נקודה קרובה.</KibiSays>}
+          {firstRide && pages && <Quiet what="trips" first={firstRide} asked={pages.asked} now={!pages.params.time} />}
           {!!trips && trips.length > 1 && <div className="when four" role="group" aria-label="סידור המסלולים לפי">
             <GlideIndicator activeKey={order} activeSelector="[aria-pressed=true]" />
             {orders.map(([k, t]) => <button key={k} aria-pressed={order === k} onClick={() => reflow(tripList.current, () => flushSync(() => setOrder(k)))}>{t}</button>)}</div>}
           {trips && pages?.earlier && <button className="plain page" aria-disabled={paging === "later"} aria-busy={paging === "earlier"} onClick={() => more("earlier")}>{paging === "earlier" ? "מחפשים…" : "מוקדם יותר"}</button>}
           {axis && <AxisTimes axis={axis} />}
           {trips && <ul className={fresh ? "trips ux-reveal" : "trips"} ref={tripList}>{sortTrips(trips, order).map((t) => { const fare = estimateFare(t.legs); return <li key={t.id} className="card"><button onClick={() => { setTrip(t); setLine(null); setFresh(false); setView("trip"); }}>
-            <span className="line1"><strong>{duration(t.minutes)}</strong><span>{clock(t.start)} – {clock(t.end)}</span></span>
+            <span className="line1"><strong>{duration(t.minutes)}</strong><span>{otherDay(t.start) && <b className="day">{otherDay(t.start)}</b>} {clock(t.start)} – {clock(t.end)}</span></span>
             {axis && <TripBar trip={t} axis={axis} />}
             <small>{[t.legs.filter((l) => l.mode !== "WALK").map((l) => `${kindName[kind(l.mode)]}${l.line && ` ${l.line}`}`).join(" ← "), changes(t), walkMinutes(t) > 0 && t.transfers > 0 && `${walkMinutes(t)} דק׳ הליכה`].filter(Boolean).join(" · ")}</small>
             {fare && <small>מחיר משוער: {shekels(fare.total)}, תעריף רגיל{fare.mayHaveChanged && <span className="warn"> · ייתכן שהשתנה</span>}{fare.cheaperDay !== undefined && ` · חופשי יומי: ${shekels(fare.cheaperDay)}`}</small>}
@@ -400,7 +409,7 @@ export default function Page() {
 
         {view === "trip" && trip && <>
           <header><button className="plain" onClick={() => { setTrip(null); setLine(null); setView("plan"); }}>חזרה</button>
-            <div><h1 tabIndex={-1}>{duration(trip.minutes)}</h1><small>{clock(trip.start)} – {clock(trip.end)}</small></div><button className="plain" onClick={() => share(trip)}>שיתוף</button></header>
+            <div><h1 tabIndex={-1}>{duration(trip.minutes)}</h1><small>{otherDay(trip.start) && <b className="day">{dayName(trip.start)}</b>} {clock(trip.start)} – {clock(trip.end)}</small></div><button className="plain" onClick={() => share(trip)}>שיתוף</button></header>
           <FareNote trip={trip} />
           <ol className="steps card">{trip.legs.map((l, i) => {
             const last = i === trip.legs.length - 1;

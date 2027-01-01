@@ -48,6 +48,7 @@ Run the app by hand against the mock instead of the real services:
 - Kibi the bus (`components/Kibi.tsx`) appears as the button at the top, on empty and failed screens and in the icon. It smiles in light mode and is grumpy in dark mode, and tapping it switches the mode (`lib/theme.ts`). Colours depend on `data-theme` of `<html>`, not on `prefers-color-scheme`. The text next to it must still say what is missing and what to do.
 - Text at 200% must stay readable at 390 px: look at it, because words broken into letters pass the overflow test.
 - Motion and feedback come from `components/ux`. Do not write a second version in a screen. It all stops when the phone asks for reduced motion.
+- A time on another day always says so (`lib/days.ts`). When nothing leaves in the next hour and a half, `Quiet` says it in words with the day and time of the next one. Before Shabbat that is often a day away, and "17:29" alone looks like tonight. Never say that nothing runs on Shabbat: some lines do.
 - Places with the rider's own names are in `places` of `kibi:v1`, next to `home` and `work`. `PlaceForm` adds and changes them, at home, in the edit screen and under the destination.
 - What can be put back is removed at once, with "ביטול" in a toast (`lib/undo.ts`). Undo puts back only that item, never a copy of the whole list. What cannot be put back asks first.
 - Change screens with `setView` in `app/page.tsx`: it remembers the scroll position for going back.

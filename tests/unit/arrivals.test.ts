@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { estimates, startOf } from "@/lib/arrivals";
-import { otherDay, wait, waitShort } from "@/lib/client";
+import { wait, waitShort } from "@/lib/client";
+import { otherDay } from "@/lib/days";
 import { withEstimates } from "@/lib/merge";
 import type { Departure } from "@/lib/types";
 import { fixture } from "./fixture";
@@ -45,7 +46,7 @@ test("an estimate is told as a range, and never as an exact time", (t) => {
 
 test("a bus on another day says so, and a late bus tonight does not", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01T13:31:00Z") });   // Friday afternoon
-  assert.deepEqual(["2027-01-01T20:00:00Z", "2027-01-02T16:12:00Z"].map(otherDay), ["", "מחר"]);
+  assert.deepEqual(["2027-01-01T20:00:00Z", "2027-01-02T16:12:00Z"].map((t) => otherDay(t)), ["", "מחר"]);
   assert.match(otherDay("2027-01-03T05:00:00Z"), /א/);
   t.mock.timers.setTime(Date.parse("2027-01-01T21:30:00Z"));   // 23:30
   assert.equal(otherDay("2027-01-01T22:45:00Z"), "");

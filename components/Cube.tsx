@@ -1,4 +1,5 @@
-import { kind, otherDay, wait, waitShort } from "@/lib/client";
+import { kind, wait, waitShort } from "@/lib/client";
+import { otherDay } from "@/lib/days";
 import type { Departure } from "@/lib/types";
 
 /** The minutes to wait in a square. Full is real time, dashed is an estimate, outlined is the timetable, as on the ruler. */

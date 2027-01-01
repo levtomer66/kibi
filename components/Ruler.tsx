@@ -1,4 +1,5 @@
-import { kind, kindName, minutesUntil, passed, source } from "@/lib/client";
+import { clock, kind, kindName, minutesUntil, passed, source } from "@/lib/client";
+import { dayName, quietUntil } from "@/lib/days";
 import { inRows, RULER as SPAN } from "@/lib/timeline";
 import type { Departure } from "@/lib/types";
 
@@ -10,7 +11,10 @@ const place = (m: number) => `${7 + (m / SPAN) * 86}%`;
 export default function Ruler({ departures }: { departures: Departure[] }) {
   const soon = departures.filter((d) => !d.cancelled && !passed(d)).map((d) => ({ d, m: Math.max(0, minutesUntil(d.time)), real: minutesUntil(d.time) }))
     .filter((x) => x.real >= -1 && x.m <= SPAN).sort((a, b) => a.m - b.m);
-  if (!soon.length) return <span className="note">אין יציאות בחצי השעה הקרובה.</span>;
+  if (!soon.length) {
+    const next = quietUntil(departures.filter((d) => !d.cancelled && !passed(d)).map((d) => d.time), Date.now());
+    return <span className="note">{next ? <>עכשיו אין נסיעות. הבאה: <strong>{dayName(next)} ב־{clock(next)}</strong>.</> : "אין יציאות בחצי השעה הקרובה."}</span>;
+  }
   const name = (d: Departure) => d.line || kindName[kind(d.mode)];
   // Badges grow with the rider's text size, so they need more of the scale then.
   const text = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;

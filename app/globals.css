@@ -118,6 +118,7 @@ a { color:inherit; }
 .board time::after { content:""; position:absolute; top:50%; inset-inline-start:var(--clock); width:1rem; height:1rem; margin-top:-.5rem; border-radius:50%; background:var(--bg); border:4px solid var(--t); box-shadow:0 0 0 3px var(--bg); }
 .board li.guess time::after { background:linear-gradient(to top, var(--t) 50%, var(--bg) 50%); } .board li.now time::after { background:var(--t); } .board li.gone time { text-decoration:line-through; } .board li.gone time::after { border-color:var(--rule); }
 .board .pause { grid-column:3; padding-bottom:.6rem; } .board .pause + time { grid-row:2; } .board .pause ~ .card { grid-row:2; }
+.board .newday { grid-column:3; padding-bottom:.5rem; } .board .newday ~ time, .board .newday ~ .card { grid-row:2; } .board .pause + .newday { grid-row:2; } .board .pause + .newday ~ time, .board .pause + .newday ~ .card { grid-row:3; }
 .board .card { grid-column:3; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
 .board .star { width:44px; min-height:44px; padding:0; text-align:center; font-size:1.4rem; color:var(--warn-text); }
 .board .dep { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; min-height:58px; padding:8px 12px; padding-inline-end:0; text-align:start; border-radius:18px; }
@@ -176,7 +177,7 @@ a { color:inherit; }
 .track span { --c:var(--other); position:absolute; top:0; bottom:0; display:grid; place-items:center; border-radius:8px; border-inline-end:2px solid var(--card); background:var(--c); color:#fff; font-weight:700; overflow:hidden; white-space:nowrap; }
 .track span.walk { top:calc(50% - 2.5px); bottom:auto; height:0; background:none; border:0; border-top:5px dotted var(--walk-text); border-radius:0; }
 .line1 { display:flex; justify-content:space-between; align-items:baseline; font-variant-numeric:tabular-nums; }
-.line1 strong { font-size:1.35rem; }
+.line1 strong { font-size:1.35rem; } .day { color:var(--warn-text); font-weight:750; }
 .legs { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; margin:6px 0 4px; }
 .walkbit { font-size:.88rem; color:var(--soft); }
 .fare { padding:10px 16px; margin-bottom:12px; background:var(--card); border-radius:18px; }
