@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Badge from "@/components/Badge";
 import Cube from "@/components/Cube";
+import PlaceForm from "@/components/PlaceForm";
 import Ruler from "@/components/Ruler";
 import SearchField from "@/components/SearchField";
-import { api, clock, lineKey, minutesUntil, passed, source, useEstimates, withEstimates, type FavLine, type Save, type Saved } from "@/lib/client";
+import { api, clock, lineKey, minutesUntil, newPlace, passed, source, useEstimates, withEstimates, type FavLine, type Save, type Saved } from "@/lib/client";
 import { collapseThen, reflow } from "@/components/ux";
-import { removeLine, removeStop } from "@/lib/undo";
+import { removeLine, removePlace, removeStop } from "@/lib/undo";
 import type { Departure, Place, Stop } from "@/lib/types";
 
 function Line({ line, board }: { line: FavLine; board: Departure[] | "failed" | undefined }) {
@@ -63,7 +64,9 @@ export function FavouriteStops({ saved, onOpen, children }: { saved: Saved; onOp
   </>;
 }
 
-export function EditFavourites({ saved, save, near }: { saved: Saved; save: Save; near: { lat: number; lon: number } }) {
+export function EditFavourites({ saved, save, near, adding }: { saved: Saved; save: Save; near: { lat: number; lon: number }; adding: boolean }) {
+  /** The place whose form is open: its id, or "new". */
+  const [form, setForm] = useState<string | null>(adding ? "new" : null);
   const [said, setSaid] = useState("");
   const list = useRef<HTMLUListElement>(null);
   /** Folds the row away first. The button goes with it, so the focus moves to the title. */
@@ -80,9 +83,18 @@ export function EditFavourites({ saved, save, near }: { saved: Saved; save: Save
     requestAnimationFrame(() => document.getElementById(`${name}-${s.id}`)?.focus());
   };
   const place = (key: "home" | "work") => (p: Place | null) => save({ [key]: p ?? undefined });
+  const close = () => { setForm(null); document.querySelector<HTMLElement>(".sheet h1")?.focus({ preventScroll: true }); };
   return <>
     <SearchField label="הבית" value={saved.home ?? null} placeholder="כתובת, מקום או תחנה" near={near} onPick={place("home")} />
     <SearchField label="העבודה" value={saved.work ?? null} placeholder="כתובת, מקום או תחנה" near={near} onPick={place("work")} />
+    <h2>המקומות שלי</h2>
+    <ul className="rows myplaces">{saved.places.map((p) => <li key={p.id}>{form === p.id
+      ? <PlaceForm label={p.label} place={p.place} near={near} onCancel={close} onSave={(label, place) => { save((old) => ({ places: old.places.map((x) => (x.id === p.id ? { ...x, label, place } : x)) })); close(); }} />
+      : <div className="editrow"><span className="to"><strong>{p.label}</strong><small>{p.place.name}</small></span>
+        <button className="plain" aria-label={`שינוי: ${p.label}`} onClick={() => setForm(p.id)}>שינוי</button>
+        <button className="plain off" aria-label={`הסרה: ${p.label}`} onClick={(e) => fold(e.currentTarget, "li", () => removePlace(saved, save, p))}>הסרה</button></div>}</li>)}</ul>
+    {form === "new" ? <PlaceForm near={near} onCancel={close} onSave={(label, place) => { save((old) => ({ places: [...old.places, newPlace(label, place)] })); close(); }} />
+      : <button className="plain" onClick={() => setForm("new")}>+ הוספת מקום</button>}
     <h2>התחנות שלי</h2>
     {saved.stops.length === 0 && <p className="hint">עוד לא שמרתם תחנות. פותחים תחנה ולוחצים על ״שמירה״.</p>}
     <ul className="rows editing" ref={list}>{saved.stops.map((s, i) => <li key={s.id}>

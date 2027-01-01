@@ -13,11 +13,16 @@ export async function api<T>(path: string, params: Record<string, string | numbe
 
 /** A line that the rider follows at one saved stop. */
 export type FavLine = { stopId: string; line: string; headsign: string; mode: string };
-export type Saved = { home?: Place; work?: Place; stops: Stop[]; lines: FavLine[]; payApp?: string };
+/** A place with a name that the rider chose, such as "סבתא". */
+export type FavPlace = { id: string; label: string; place: Place };
+export type Saved = { home?: Place; work?: Place; places: FavPlace[]; stops: Stop[]; lines: FavLine[]; payApp?: string };
 /** Known by number and destination: one line can leave a stop for two places, and can have several route ids. Trains have no number. */
 export const lineKey = (l: Pick<Departure, "line" | "headsign" | "mode">) => `${kind(l.mode)}:${l.line}:${l.headsign}`;
-const none: Saved = { stops: [], lines: [] };
+const none: Saved = { places: [], stops: [], lines: [] };
 const KEY = "kibi:v1";
+
+export const samePlace = (a: Place, b: Place) => a.name === b.name && a.lat === b.lat && a.lon === b.lon;
+export const newPlace = (label: string, place: Place): FavPlace => ({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, label, place });
 
 export type Save = (change: Partial<Saved> | ((old: Saved) => Partial<Saved>)) => void;
 

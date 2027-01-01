@@ -225,6 +225,61 @@ test("favourites can be reordered and removed, and home can be set and cleared",
   await expect(page.locator(".chip").first()).toContainText("הוספת כתובת");
 });
 
+test("places with names of the rider's own: add, plan to, change, remove and put back", async ({ page }) => {
+  const chips = page.locator(".chips .chip strong");
+  // Saved by an earlier version, which had no such places.
+  await page.addInitScript(() => { if (!localStorage.getItem("kibi:v1")) localStorage.setItem("kibi:v1", JSON.stringify({ stops: [], lines: [] })); });
+  await page.goto("/");
+  await button(page, "+ הוספת מקום").click();
+  await button(page, "שמירת המקום").click();
+  await expect(page.locator(".placeform [role=alert]")).toContainText("חסר שם");
+  await page.getByLabel("שם", { exact: true }).fill("סבתא");
+  await button(page, "שמירת המקום").click();
+  await expect(page.locator(".placeform [role=alert]")).toContainText("חסר מקום");
+  await page.getByLabel("איפה", { exact: true }).fill("תחנה מרכזית");
+  await page.locator(".found button").first().click();
+  await button(page, "שמירת המקום").click();
+  await expect(page.locator(".myplaces strong")).toHaveText(["סבתא"]);
+  await noOverflow(page);
+  await page.reload();
+  await expect(chips).toHaveText(["הבית", "העבודה", "סבתא"]);
+  await accessible(page); await page.screenshot({ path: test.info().outputPath("places-home.png") });
+
+  // The button plans a trip there, and the place is known by its name.
+  await page.locator(".chip", { hasText: "סבתא" }).click();
+  await expect(page.getByLabel("לאן", { exact: true })).toHaveValue(/תחנה מרכזית/);
+  await expect(page.locator(".pins")).toContainText("נשמר בשם סבתא");
+  await button(page, "חזרה").click();
+
+  await button(page, "עריכה").click();
+  await button(page, "שינוי: סבתא").click();
+  await page.getByLabel("שם", { exact: true }).fill("חדר כושר");
+  await accessible(page); await page.screenshot({ path: test.info().outputPath("places-edit.png") });
+  await page.getByLabel("שם", { exact: true }).press("Enter");
+  await expect(page.locator(".myplaces strong")).toHaveText(["חדר כושר"]);
+  await button(page, "הסרה: חדר כושר").click();
+  await expect(page.locator(".myplaces strong")).toHaveCount(0);
+  await button(page, "ביטול").click();
+  await expect(page.locator(".myplaces strong")).toHaveText(["חדר כושר"]);
+  await button(page, "הסרה: חדר כושר").click();
+  await expect(page.locator(".myplaces strong")).toHaveCount(0);
+  await button(page, "חזרה").click();
+  await expect(chips).toHaveText(["הבית", "העבודה"]);
+
+  // A destination can be named while planning.
+  await page.locator(".where").click();
+  await page.getByLabel("לאן", { exact: true }).fill("תחנה מרכזית");
+  await page.locator(".found button").first().click();
+  await button(page, "שמירה בשם…").click();
+  await page.getByLabel("שם", { exact: true }).fill("הגן");
+  await noOverflow(page);
+  await accessible(page); await page.screenshot({ path: test.info().outputPath("places-plan.png") });
+  await button(page, "שמירת המקום").click();
+  await expect(page.locator(".pins")).toContainText("נשמר בשם הגן");
+  await button(page, "חזרה").click();
+  await expect(chips).toHaveText(["הבית", "העבודה", "הגן"]);
+});
+
 test("what was removed can be put back, and a second tap removes nothing more", async ({ page }) => {
   await page.addInitScript(() => {
     const stop = (n: number) => ({ id: `s${n}`, name: `תחנה ${n}`, code: `${n}`, lat: 32.07, lon: 34.77 });

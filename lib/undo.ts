@@ -1,6 +1,6 @@
 "use client";
 import { restoreAt, toast } from "@/components/ux";
-import { lineKey, type FavLine, type Save, type Saved } from "./client";
+import { lineKey, type FavLine, type FavPlace, type Save, type Saved } from "./client";
 import type { Stop } from "./types";
 
 const sameStop = (a: Stop, b: Stop) => a.id === b.id;
@@ -14,6 +14,13 @@ export function removeStop(saved: Saved, save: Save, s: Stop) {
   toast(`${s.name} הוסרה`, { action: "ביטול", onAction: () => save((old) => ({
     stops: restoreAt(old.stops, saved.stops[at], at, sameStop), lines: lines.reduce((all, l) => restoreAt(all, l, all.length, sameLine), old.lines),
   })) });
+}
+
+export function removePlace(saved: Saved, save: Save, p: FavPlace) {
+  const same = (a: FavPlace, b: FavPlace) => a.id === b.id, at = saved.places.findIndex((x) => same(x, p));
+  if (at < 0) return;
+  save((old) => ({ places: old.places.filter((x) => !same(x, p)) }));
+  toast(`״${p.label}״ הוסר מהמקומות`, { action: "ביטול", onAction: () => save((old) => ({ places: restoreAt(old.places, p, at, same) })) });
 }
 
 export function removeLine(saved: Saved, save: Save, line: FavLine) {

@@ -56,6 +56,9 @@ main { position:fixed; inset:0; overflow:hidden; }
 .where { display:flex; gap:12px; align-items:center; width:100%; min-height:62px; border-radius:31px; background:var(--button); color:var(--on-button); font-size:1.3rem; font-weight:700; text-align:start; padding:0 22px; }
 .where svg { width:26px; flex:none; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
 .chips { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+.chip.add { color:var(--accent); font-weight:650; } .chip.add:nth-child(odd) { grid-column:1 / -1; }
+.chip strong { overflow-wrap:anywhere; } .kept { align-self:center; color:var(--soft); overflow-wrap:anywhere; }
+.placeform { padding:4px 0 8px; }
 .typed { opacity:.85; font-weight:600; }
 .typing::after { content:""; display:inline-block; width:2px; height:1em; margin-inline-start:2px; vertical-align:-.12em; background:currentColor; animation:blink 1s steps(2, jump-none) infinite; }
 @keyframes blink { to { opacity:0; } }
@@ -158,7 +161,7 @@ a { color:inherit; }
 .found button { width:100%; min-height:50px; padding:8px 14px; text-align:start; }
 .found strong { font-weight:600; }
 .found .note { margin:0; padding:14px; }
-.pins { display:flex; gap:12px; }
+.pins { display:flex; flex-wrap:wrap; gap:0 12px; }
 .when { position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:4px; background:var(--line); border-radius:24px; padding:4px; margin-top:10px; }
 .when.four { grid-template-columns:repeat(4,1fr); }
 .when button { padding:0 2px; min-height:44px; border-radius:20px; }

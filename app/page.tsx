@@ -7,6 +7,7 @@ import { EditFavourites, FavouriteStops } from "@/components/Favourites";
 import GetOff, { openSound } from "@/components/GetOff";
 import Cube from "@/components/Cube";
 import Kibi, { KibiSays } from "@/components/Kibi";
+import PlaceForm from "@/components/PlaceForm";
 import Pay from "@/components/Pay";
 import Remind, { ReminderSet } from "@/components/Remind";
 import RideLog, { useRides } from "@/components/RideLog";
@@ -16,7 +17,7 @@ import Typed from "@/components/Typed";
 import TripBar, { AxisTimes } from "@/components/TripBar";
 import { GlideIndicator, pulse, reflow, SwapIcon, toast } from "@/components/ux";
 import { isNow } from "@/lib/alight";
-import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, shekels, passed, source, typicalAge, useEstimates, withEstimates, useOnline, useSaved } from "@/lib/client";
+import { ago, api, clock, duration, kind, kindName, lineKey, minutesUntil, newPlace, samePlace, shekels, passed, source, typicalAge, useEstimates, withEstimates, useOnline, useSaved } from "@/lib/client";
 import { estimateFare, PRICES } from "@/lib/fares";
 import { metres } from "@/lib/geo";
 import type { Box } from "@/lib/http";
@@ -62,6 +63,8 @@ export default function Page() {
   const [rides, changeRides] = useRides();
   const reminding = useReminder();
   const [view, showView] = useState<View>("home");
+  /** The form for a new place is open in the edit screen, or under the destination. */
+  const [adding, setAdding] = useState(false), [naming, setNaming] = useState(false);
   const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
   const [noLocation, setNoLocation] = useState(false);
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number } | null>(null);
@@ -191,7 +194,8 @@ export default function Page() {
     setStop(s); setLine(null); setBus(null); setTrip(null); setView("stop"); setFocus({ lat: s.lat, lon: s.lon, zoom: 16 });
   }, [setView]);
   const goHome = () => { setView("home"); setStop(null); setLine(null); setTrip(null); setTrips(null); setPlanning("idle"); planRun.current++; };
-  const planTo = (p: Place | null) => { locate(false); setLine(null); setStop(null); setTo(p); setTrips(null); setPlanning("idle"); setView("plan"); };
+  const openEdit = (add = false) => { setAdding(add); setView("edit"); };
+  const planTo = (p: Place | null) => { setNaming(false); locate(false); setLine(null); setStop(null); setTo(p); setTrips(null); setPlanning("idle"); setView("plan"); };
   const edit = (change: () => void) => { change(); setTrips(null); setPlanning("idle"); planRun.current++; };
 
   const start = from ?? (me ? { ...me, name: HERE } : null);
@@ -255,9 +259,10 @@ export default function Page() {
     save({ [key]: to }); pulse(button);
     if (old && old.name !== to.name) toast(key === "home" ? "כתובת הבית הוחלפה" : "כתובת העבודה הוחלפה", { action: "ביטול", onAction: () => save({ [key]: old }) });
   };
+  const named = to && saved.places.find((p) => samePlace(p.place, to));
   const searchNear = me ?? area?.center ?? { lat: 32.07, lon: 34.78 };
   const pinned = (key: "home" | "work", label: string) => (
-    <button className="chip" onClick={() => (saved[key] ? planTo(saved[key]!) : setView("edit"))}>
+    <button className="chip" onClick={() => (saved[key] ? planTo(saved[key]!) : openEdit())}>
       <strong>{label}</strong><small>{saved[key]?.name ?? "הוספת כתובת"}</small>
     </button>
   );
@@ -298,10 +303,12 @@ export default function Page() {
             <p className="hint">נגיעה בתחנה במפה מציגה את האוטובוסים הקרובים. אפשר לשמור תחנות שחוזרים אליהן.</p></div></div>}
           <FavouriteStops saved={saved} onOpen={openStop}>
             <button className="where" onClick={() => planTo(null)}><svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg><span>נו, לאן? <Typed words={PLACES} /></span></button>
-            <div className="chips">{pinned("home", "הבית")}{pinned("work", "העבודה")}</div>
+            <div className="chips">{pinned("home", "הבית")}{pinned("work", "העבודה")}
+              {saved.places.map((p) => <button key={p.id} className="chip" onClick={() => planTo(p.place)}><strong>{p.label}</strong><small>{p.place.name}</small></button>)}
+              <button className="chip add" onClick={() => openEdit(true)}>+ הוספת מקום</button></div>
           </FavouriteStops>
           <div className="card more">
-          <div className="titlerow"><h2>מועדפים</h2><button className="plain" onClick={() => setView("edit")}>עריכה</button></div>
+          <div className="titlerow"><h2>מועדפים</h2><button className="plain" onClick={() => openEdit()}>עריכה</button></div>
           {stops.length > 0 && <details className="nearby" open={nearOpen} onToggle={(e) => setNearOpen(e.currentTarget.open)}><summary>תחנות קרובות ברשימה</summary>
             <ul className="rows">{[...stops].sort((a, b) => metres(searchNear, a) - metres(searchNear, b)).slice(0, 8).map((s) => <li key={s.id}><button onClick={() => openStop(s)}>
               <strong>{s.name}</strong><small>{[s.code && `תחנה ${s.code}`, me && `${Math.round(metres(me, s) / 10) * 10} מ׳ ממך`].filter(Boolean).join(" · ")}</small></button></li>)}</ul></details>}
@@ -314,7 +321,7 @@ export default function Page() {
 
         {view === "edit" && <>
           <header><button className="plain" onClick={goHome}>חזרה</button><div><h1 tabIndex={-1}>עריכת מועדפים</h1></div><span /></header>
-          <EditFavourites saved={saved} save={save} near={searchNear} />
+          <EditFavourites saved={saved} save={save} near={searchNear} adding={adding} />
         </>}
 
         {view === "log" && <>
@@ -355,11 +362,14 @@ export default function Page() {
         {view === "plan" && <>
           <header><button className="plain" onClick={goHome}>חזרה</button><div><h1 tabIndex={-1}>תכנון נסיעה</h1></div><span /></header>
           <div className="route"><SearchField label="מאיפה" value={from} fallback={me ? HERE : undefined} placeholder="כתובת, מקום או תחנה" near={searchNear} onPick={(p) => edit(() => setFrom(p))} />
-          <SearchField label="לאן" value={to} placeholder="כתובת, מקום או תחנה" near={searchNear} autoFocus={!to} onPick={(p) => edit(() => setTo(p))} /></div>
+          <SearchField label="לאן" value={to} placeholder="כתובת, מקום או תחנה" near={searchNear} autoFocus={!to} onPick={(p) => edit(() => { setTo(p); setNaming(false); })} /></div>
           {to && <div className="pins">
             <button className="plain" onClick={(e) => keepAs("home", e.currentTarget)}>{saved.home?.name === to.name ? "✓ נשמר כבית" : "שמירה כבית"}</button>
             <button className="plain" onClick={(e) => keepAs("work", e.currentTarget)}>{saved.work?.name === to.name ? "✓ נשמר כעבודה" : "שמירה כעבודה"}</button>
+            {named ? <span className="kept">✓ נשמר בשם {named.label}</span> : !naming && <button className="plain" onClick={() => setNaming(true)}>שמירה בשם…</button>}
           </div>}
+          {to && naming && !named && <PlaceForm fixed place={to} near={searchNear} onCancel={() => setNaming(false)}
+            onSave={(label, place) => { save((old) => ({ places: [...old.places, newPlace(label, place)] })); setNaming(false); toast(`״${label}״ נוסף למסך הבית`); }} />}
           <div className="when" role="group" aria-label="זמן הנסיעה">
             <GlideIndicator activeKey={when} activeSelector="[aria-pressed=true]" />
             {([["now", "עכשיו"], ["depart", "יציאה ב…"], ["arrive", "הגעה עד…"]] as const).map(([k, t]) =>
