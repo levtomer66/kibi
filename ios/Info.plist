@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The only place that holds the address of the server. Tests replace it with KIBI_API. -->
+	<key>KibiAPI</key><string>https://kibi.hatom.im</string>
+	<key>CFBundleDisplayName</key><string>קיבי</string>
+	<key>CFBundleLocalizations</key><array><string>he</string></array>
+	<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>im.hatom.kibi</string><key>CFBundleURLSchemes</key><array><string>kibi</string></array></dict></array>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+	<key>NSLocationWhenInUseUsageDescription</key><string>כדי להראות תחנות ואוטובוסים קרובים, להתחיל נסיעה מהמקום שלכם ולהתריע לפני הירידה. המיקום לא נשמר.</string>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+	<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+</dict>
+</plist>
